@@ -144,11 +144,7 @@ function grapeMesh() {
     new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.95, 0), new THREE.Vector3(0.04, 1.2, 0), new THREE.Vector3(0.24, 1.42, 0)]), 12, 0.065, 8),
     new THREE.MeshStandardMaterial({ color: '#8a6a3a', roughness: 0.8 }),
   );
-  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 12), new THREE.MeshStandardMaterial({ color: '#4f8a1e', roughness: 0.55 }));
-  leaf.scale.set(1.35, 0.22, 0.75);
-  leaf.position.set(0.46, 1.17, 0.12);
-  leaf.rotation.set(0.5, 0, 0.35);
-  group.add(berry, stem, leaf);
+  group.add(berry, stem);
   return group;
 }
 
