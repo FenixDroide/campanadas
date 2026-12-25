@@ -52,6 +52,33 @@ html, body {
   100% { transform: scale(1.1); }
 }
 .uva-objetivo { animation: latido 3s ease-out infinite; }
+.uva-luz { background: radial-gradient(closest-side, rgba(214, 255, 110, 0.75), rgba(163, 204, 69, 0.25) 60%, transparent); }
+
+/* Oscurece la parte baja de la escena para que se lean los textos y destaquen las uvas */
+.velo {
+  background: linear-gradient(0deg, rgba(16, 23, 58, 0.92) 8rem, rgba(16, 23, 58, 0.78) 19rem, transparent 25rem);
+}
+
+/* Todo cabe en una pantalla, sin desplazarse: la torre se queda con el hueco que sobra */
+.juego {
+  display: grid;
+  grid-template: "cabecera" auto "torre" minmax(0, 1fr) "texto" 5.75rem "uvas" auto "pie" 5.5rem / minmax(0, 1fr);
+  row-gap: 0.25rem;
+}
+.zona-cabecera { grid-area: cabecera; }
+.zona-torre { grid-area: torre; }
+.zona-texto { grid-area: texto; }
+.zona-uvas { grid-area: uvas; }
+.zona-pie { grid-area: pie; }
+
+/* Móvil en horizontal: torre a la izquierda, uvas a la derecha */
+@media (orientation: landscape) and (max-height: 560px) {
+  .juego {
+    grid-template: "cabecera cabecera" auto "torre texto" minmax(4.5rem, 1fr) "torre uvas" auto "torre pie" 5rem / minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+  .velo { background: linear-gradient(90deg, transparent 40%, rgba(16, 23, 58, 0.85) 58%); }
+}
 
 /* Onda dorada que sale del reloj en cada campanada */
 @keyframes onda {

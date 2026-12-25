@@ -21,9 +21,11 @@ export const useAudioController = ({ phase, timeDiff }: UseAudioControllerProps)
     };
     window.addEventListener('click', resumeAudio);
     window.addEventListener('touchstart', resumeAudio);
+    document.addEventListener('visibilitychange', audioService.wake);
     return () => {
       window.removeEventListener('click', resumeAudio);
       window.removeEventListener('touchstart', resumeAudio);
+      document.removeEventListener('visibilitychange', audioService.wake);
     };
   }, []);
 
@@ -31,6 +33,12 @@ export const useAudioController = ({ phase, timeDiff }: UseAudioControllerProps)
   useEffect(() => {
     // 1. Phase Transitions
     if (prevPhaseRef.current !== phase) {
+      // Al volver atrás (salir de un ensayo o repetirlo) todo tiene que poder sonar otra vez
+      if (phase < prevPhaseRef.current) {
+        carillonPlayedRef.current = false;
+        prevQuarterIndexRef.current = -1;
+        prevChimeIndexRef.current = -1;
+      }
       if (phase === AppPhase.CELEBRATION) {
         audioService.playCelebrationCrowd();
       }
@@ -39,12 +47,6 @@ export const useAudioController = ({ phase, timeDiff }: UseAudioControllerProps)
           audioService.playCarillon();
           carillonPlayedRef.current = true;
         }
-      }
-      if (phase === AppPhase.COUNTDOWN) {
-        // Reset refs on returning to countdown
-        carillonPlayedRef.current = false;
-        prevQuarterIndexRef.current = -1;
-        prevChimeIndexRef.current = -1;
       }
       prevPhaseRef.current = phase;
     }

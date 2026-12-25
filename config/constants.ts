@@ -16,8 +16,17 @@ export const FIREWORKS_DURATION = 15 * 1000; // 15 seconds
 export const FIREWORKS_COLORS = ['#f2b632', '#ffe08a', '#ffffff', '#a3cc45', '#c2304a'];
 
 // MESSAGE OVERLAY
-export const INSTRUCTIONS_MODAL_AUTO_CLOSE_MS = 5500;
-export const EARLY_CLICK_MODAL_AUTO_CLOSE_MS = 2200;
+export const MESSAGE_AUTO_CLOSE_MS = 2200;
+
+// ENSAYO
+export const REHEARSAL_LEAD_MS = 36500; // empieza justo antes de que baje la bola
+export const REHEARSAL_CUTOFF_MS = 40000; // a esta distancia de la medianoche real se acaban los ensayos
+
+// La pantalla no se apaga desde 10 minutos antes hasta 10 después
+export const WAKE_LOCK_WINDOW_MS = 10 * 60 * 1000;
+
+// Tiempo para disfrutar de la celebración antes de enseñar el resultado
+export const RESULT_DELAY_MS = 5000;
 
 // SCORING
 // Una uva cuenta si se come durante su campanada; si es en el primer segundo, es "justo a tiempo".

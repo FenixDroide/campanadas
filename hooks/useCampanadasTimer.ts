@@ -13,6 +13,9 @@ interface UseCampanadasTimerProps {
   offsetTime: number;
 }
 
+/** Cada cuánto se avisa a la interfaz; los cambios de fase y de campanada caen justo en un múltiplo */
+const STEP_MS = 250;
+
 export const useCampanadasTimer = ({ offsetTime }: UseCampanadasTimerProps) => {
   const [phase, setPhase] = useState<AppPhase>(AppPhase.COUNTDOWN);
   const [timeState, setTimeState] = useState<TimeState>({
@@ -32,16 +35,15 @@ export const useCampanadasTimer = ({ offsetTime }: UseCampanadasTimerProps) => {
       const now = Date.now() + offsetTime;
       const visualDate = new Date(now);
 
-      setTimeState({
-        hours: visualDate.getHours(),
-        minutes: visualDate.getMinutes(),
-        seconds: visualDate.getSeconds(),
-        milliseconds: visualDate.getMilliseconds(),
-        totalSecondsLeft: 0,
-      });
+      const seconds = visualDate.getSeconds();
+      const minutes = visualDate.getMinutes();
+      const hours = visualDate.getHours();
+      setTimeState((prev) => (prev.seconds === seconds && prev.minutes === minutes && prev.hours === hours
+        ? prev
+        : { hours, minutes, seconds, milliseconds: 0, totalSecondsLeft: 0 }));
 
       const timeDiffValue = TARGET_DATE.getTime() - now;
-      setTimeDiff(timeDiffValue);
+      setTimeDiff(Math.trunc(timeDiffValue / STEP_MS) * STEP_MS);
       let currentPhase = AppPhase.COUNTDOWN;
 
       if (timeDiffValue > Math.abs(T_CARILLON_START)) {
