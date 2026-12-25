@@ -8,6 +8,16 @@ class AudioService {
     return this.context;
   }
 
+  /** Con el sonido bloqueado, lo programado se acumula y suena todo de golpe al desbloquearlo: mejor callar */
+  private get muted() {
+    return this.getContext().state !== 'running';
+  }
+
+  /** Al volver a la pestaña, reanuda el sonido si ya estaba permitido */
+  public wake = () => {
+    if (this.context && document.visibilityState === 'visible') this.context.resume().catch(() => {});
+  };
+
   public init() {
     const ctx = this.getContext();
     if (ctx.state === 'suspended') {
@@ -23,6 +33,7 @@ class AudioService {
 
   // Sonido mecánico/musical para cuando baja la bola
   public playCarillon() {
+    if (this.muted) return;
     const ctx = this.getContext();
     const t = ctx.currentTime;
     
@@ -47,6 +58,7 @@ class AudioService {
 
   // Sonido de Los Cuartos (Doble tono: Ding-Dong, más agudo que la campanada)
   public playQuarter() {
+    if (this.muted) return;
     const ctx = this.getContext();
     const t = ctx.currentTime;
 
@@ -82,6 +94,7 @@ class AudioService {
   }
 
   public playChime() {
+    if (this.muted) return;
     const ctx = this.getContext();
     const t = ctx.currentTime;
 
@@ -164,6 +177,7 @@ class AudioService {
   }
 
   public playFireworkExplosion() {
+    if (this.muted) return;
     const ctx = this.getContext();
     const t = ctx.currentTime;
     
@@ -196,6 +210,7 @@ class AudioService {
   }
 
   public playCelebrationCrowd() {
+    if (this.muted) return;
     const ctx = this.getContext();
     const t = ctx.currentTime;
     const duration = 15.0; 
@@ -237,6 +252,7 @@ class AudioService {
   }
 
   public playGulp() {
+    if (this.muted) return;
     const ctx = this.getContext();
     const t = ctx.currentTime;
 

@@ -4,13 +4,15 @@ interface FlyingGrapeProps {
   id: number;
   startPos: { x: number; y: number };
   endPos: { x: number; y: number };
+  /** Uva en 3D; null en la versión plana */
+  image: string | null;
   onEnd: (id: number) => void;
 }
 
 const DURATION = 450;
 
 /** Uva que vuela en parábola hasta la boca del reloj. */
-const FlyingGrape: React.FC<FlyingGrapeProps> = ({ id, startPos, endPos, onEnd }) => {
+const FlyingGrape: React.FC<FlyingGrapeProps> = ({ id, startPos, endPos, image, onEnd }) => {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -34,11 +36,11 @@ const FlyingGrape: React.FC<FlyingGrapeProps> = ({ id, startPos, endPos, onEnd }
     <div
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none fixed z-50 h-9 w-9 rounded-full"
+      className="pointer-events-none fixed z-30 h-12 w-12 rounded-full"
       style={{
         left: startPos.x,
         top: startPos.y,
-        background: 'radial-gradient(circle at 35% 30%, #e6f7b0 0 18%, #a3cc45 40%, #4b7a1c 100%)',
+        background: image ? `center / contain no-repeat url(${image})` : 'radial-gradient(circle at 35% 30%, #e6f7b0 0 18%, #a3cc45 40%, #4b7a1c 100%)',
       }}
     />
   );
