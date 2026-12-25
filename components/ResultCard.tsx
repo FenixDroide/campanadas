@@ -5,6 +5,8 @@ interface ResultCardProps {
   year: number;
   /** Resultado por campanada (1..12): qué tal se comió la uva de esa campanada */
   chimeResults: Record<number, GrapeResult>;
+  /** Uvas comidas a destiempo (más de una en la misma campanada) */
+  extraTaps: number;
   isRehearsal: boolean;
   onRetry: () => void;
   /** En un ensayo, además vuelve a la cuenta atrás real */
@@ -32,7 +34,7 @@ export function buildShareText(year: number, chimeResults: ResultCardProps['chim
   return `${head}\n🍇 ${score}/12 uvas a tiempo\n${row.slice(0, 6).join('')}\n${row.slice(6).join('')}\n¿Te atreves? ${SITE}`;
 }
 
-const ResultCard: React.FC<ResultCardProps> = ({ year, chimeResults, isRehearsal, onRetry, onClose }) => {
+const ResultCard: React.FC<ResultCardProps> = ({ year, chimeResults, extraTaps, isRehearsal, onRetry, onClose }) => {
   const [copied, setCopied] = useState(false);
   const score = Object.keys(chimeResults).length;
   const perfect = Object.values(chimeResults).filter((r) => r === 'perfect').length;
@@ -98,6 +100,9 @@ const ResultCard: React.FC<ResultCardProps> = ({ year, chimeResults, isRehearsal
         </p>
 
         <p className="mt-3 text-lg leading-snug font-bold">{verdict(score, perfect, isRehearsal)}</p>
+        {extraTaps > 0 && (
+          <p className="mt-1 text-tinta/70">Y {extraTaps === 1 ? 'una uva' : `${extraTaps} uvas`} de propina, por las prisas.</p>
+        )}
 
         <div className="mt-2 flex flex-col gap-1">
           <button onClick={share}

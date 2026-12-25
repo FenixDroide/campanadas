@@ -13,6 +13,7 @@ interface GrapeGridProps {
 const BADGE: Record<GrapeResult, { glyph: string; cls: string; label: string }> = {
   perfect: { glyph: '★', cls: 'bg-oro text-tinta', label: 'justo a tiempo' },
   good: { glyph: '✓', cls: 'bg-uva text-tinta', label: 'a tiempo' },
+  miss: { glyph: '✕', cls: 'bg-ladrillo text-piedra', label: 'fuera de tiempo' },
 };
 
 const FlatGrape: React.FC = () => (

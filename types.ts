@@ -21,4 +21,4 @@ export interface FlyingGrapeState {
   endPos: { x: number; y: number };
 }
 
-export type GrapeResult = 'perfect' | 'good';
+export type GrapeResult = 'perfect' | 'good' | 'miss';

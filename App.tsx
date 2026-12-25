@@ -123,17 +123,18 @@ const App: React.FC = () => {
       return;
     }
     if (chime > 12) return;
-    // Una uva por campanada: si te adelantas no pierdes la uva, sólo esperas
-    if (eatenChimesRef.current.has(chime)) {
-      setMessage('Esa ya la tienes. Espera a la siguiente campanada.');
-      return;
-    }
+    // Puntúa una uva por campanada; las demás se pueden comer igual, pero van a destiempo
+    const early = eatenChimesRef.current.has(chime);
+    if (early && !wanted) return; // al tocar el reloj no se comen uvas de más sin querer
     const n = wanted ?? [...Array(12)].map((_, i) => i + 1).find((i) => !grapeStatus[i]);
     if (!n || grapeStatus[n]) return;
 
-    eatenChimesRef.current.add(chime);
-    const result: GrapeResult = since - (chime - 1) * CHIME_INTERVAL < PERFECT_WINDOW_MS ? 'perfect' : 'good';
-    setChimeResults((prev) => ({ ...prev, [chime]: result }));
+    let result: GrapeResult = 'miss';
+    if (!early) {
+      eatenChimesRef.current.add(chime);
+      result = since - (chime - 1) * CHIME_INTERVAL < PERFECT_WINDOW_MS ? 'perfect' : 'good';
+      setChimeResults((prev) => ({ ...prev, [chime]: result }));
+    }
     setGrapeStatus((prev) => ({ ...prev, [n]: result }));
     setMessage('');
 
@@ -167,7 +168,7 @@ const App: React.FC = () => {
   const isCelebrating = phase === AppPhase.CELEBRATION;
   const showFace = isChimes || isCelebrating;
   const eatenCount = Object.keys(grapeStatus).length;
-  const canEat = isChimes && chimeCount > 0 && !chimeResults[chimeCount];
+  const canEat = isChimes && chimeCount > 0 && eatenCount < 12 && !chimeResults[chimeCount];
   const { days, hms } = splitCountdown(timeDiff);
   const canRehearse = !isRehearsal && phase === AppPhase.COUNTDOWN && timeDiff > REHEARSAL_CUTOFF_MS;
 
@@ -191,8 +192,8 @@ const App: React.FC = () => {
       subtitle = 'La próxima ya es la primera campanada';
       break;
     case AppPhase.CHIMES:
-      title = canEat ? '¡Come una uva!' : '¡Bien!';
-      subtitle = <>{!canEat && 'Espera a la siguiente. '}Campanada <b className="tabular-nums">{chimeCount}</b> de 12</>;
+      title = canEat ? '¡Come una uva!' : eatenCount === 12 ? '¡Todas dentro!' : '¡Bien!';
+      subtitle = <>{!canEat && eatenCount < 12 && 'Espera a la siguiente. '}Campanada <b className="tabular-nums">{chimeCount}</b> de 12</>;
       break;
     case AppPhase.CELEBRATION:
       title = `¡Feliz ${YEAR}!`;
@@ -279,6 +280,7 @@ const App: React.FC = () => {
         <ResultCard
           year={YEAR}
           chimeResults={chimeResults}
+          extraTaps={Object.values(grapeStatus).filter((s) => s === 'miss').length}
           isRehearsal={isRehearsal}
           onRetry={startRehearsal}
           onClose={isRehearsal ? endRehearsal : () => setShowResult(false)}
