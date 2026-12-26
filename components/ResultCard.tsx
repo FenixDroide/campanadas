@@ -117,7 +117,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ year, chimeResults, extraTaps, 
         <div className="mt-4 flex flex-col gap-1">
           <button onClick={share}
             className="rounded-full bg-tinta px-4 py-3.5 text-base font-extrabold text-piedra transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oro">
-            {copied ? 'Copiado, pégalo en el grupo' : 'Compartir con mis seres queridos'}
+            {copied ? 'Copiado, pégalo en el grupo' : 'Compartir con tus seres queridos'}
           </button>
           {isRehearsal && (
             <button onClick={onRetry}
