@@ -8,7 +8,7 @@ The application is available at [campanadas.zik.es](https://campanadas.zik.es/).
 
 ## Screenshot
 
-![Vista previa](./public/og.png)
+![Vista previa](./public/compartir.jpg)
 
 ## Running the Application
 
