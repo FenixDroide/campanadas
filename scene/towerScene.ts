@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { TARGET_DATE, T_CARILLON_START, T_BALL_DOWN } from '../config/constants';
+import { TARGET_DATE, T_CARILLON_START, T_BALL_DOWN, T_QUARTERS_START, QUARTER_INTERVAL } from '../config/constants';
 
 /**
  * La Puerta del Sol en 3D. Es sólo decorado: las horas, el sonido y la puntuación
@@ -17,6 +17,8 @@ export interface SceneState {
   isCelebrating: boolean;
   /** Uvas comidas: hinchan los mofletes */
   eaten: number;
+  /** Ha comido más uvas que campanadas han sonado: gota de sudor */
+  isRushing: boolean;
   /** Cámara cerca del reloj (de los cuartos en adelante) */
   close: boolean;
 }
@@ -33,14 +35,17 @@ export interface TowerSceneHandle {
 }
 
 const DIAL_R = 1.15;
-const DIAL_Z = 1.62;
-const BALL_TOP = 4.75;
-const BALL_BOTTOM = 3.62;
+/** Media anchura de la torre: su frente está en z = HALF */
+const HALF = 1.85;
+const DIAL_Z = HALF + 0.24;
+// La bola cuelga dentro del templete
+const BALL_TOP = 3.84;
+const BALL_BOTTOM = 3.24;
 const FOV = 30;
 
 const SHOTS = {
-  wide: { y: 1.55, h: 7.9, w: 4.4, camX: 1.5, camY: -1.0 },
-  close: { y: 0.95, h: 5.7, w: 3.9, camX: 0.35, camY: -0.25 },
+  wide: { y: 1.95, h: 9.1, w: 4.9, camX: 2.2, camY: -1.3 },
+  close: { y: 1.2, h: 6.5, w: 4.3, camX: 0.35, camY: -0.3 },
 };
 
 const clamp01 = (n: number) => Math.min(Math.max(n, 0), 1);
@@ -91,19 +96,21 @@ function dialTexture() {
   });
 }
 
-/** Fachada de la Casa de Correos: ladrillo, marcos de piedra y balcones encendidos. */
-function facadeTextures(cols: number) {
+/** Fachada de la Casa de Correos: piedra clara, paños de ladrillo entre ventanas y balcones encendidos. */
+function facadeTextures(cols: number, rows: number) {
   const W = cols * 128;
-  const H = 512;
+  const H = 40 + rows * 236;
   const windows = (c: CanvasRenderingContext2D, glowOnly: boolean) => {
-    for (let row = 0; row < 2; row++) {
+    for (let row = 0; row < rows; row++) {
       for (let i = 0; i < cols; i++) {
         const x = i * 128 + 38;
-        const y = row * 240 + 64;
+        const y = 40 + row * 236 + 56;
         if (!glowOnly) {
-          c.fillStyle = '#e6d8b8';
-          c.fillRect(x - 12, y - 14, 76, 162);
-          c.fillRect(x - 20, y + 142, 92, 12);
+          c.fillStyle = '#8c3a28';
+          c.fillRect(x + 72, y - 20, 36, 172);
+          c.fillRect(x - 6, y - 38, 64, 18);
+          c.fillStyle = '#f3ead6';
+          c.fillRect(x - 9, y - 12, 70, 156);
         }
         const g = c.createLinearGradient(0, y, 0, y + 140);
         g.addColorStop(0, '#ffce73');
@@ -113,16 +120,19 @@ function facadeTextures(cols: number) {
         c.fillStyle = glowOnly ? '#000' : '#4a3426';
         c.fillRect(x + 24, y, 4, 140);
         c.fillRect(x, y + 44, 52, 4);
+        // Barandilla del balcón
+        c.fillRect(x - 8, y + 104, 68, 4);
+        for (let b = 0; b < 9; b++) c.fillRect(x - 8 + b * 8, y + 104, 2, 38);
       }
     }
   };
   const map = canvasTexture(W, H, (c) => {
-    c.fillStyle = '#8f3d2d';
+    c.fillStyle = '#ddd0b4';
     c.fillRect(0, 0, W, H);
-    c.fillStyle = 'rgba(40,10,10,0.16)';
-    for (let y = 0; y < H; y += 8) c.fillRect(0, y, W, 2);
-    c.fillStyle = '#dccba6';
-    c.fillRect(0, 236, W, 14);
+    c.fillStyle = '#8c3a28';
+    for (let i = 0; i < cols; i++) c.fillRect(i * 128 + 34, 12, 60, 14);
+    c.fillStyle = '#c5b694';
+    for (let row = 0; row < rows; row++) c.fillRect(0, 34 + row * 236, W, 8);
     windows(c, false);
   });
   const glow = canvasTexture(W, H, (c) => {
@@ -131,6 +141,43 @@ function facadeTextures(cols: number) {
     windows(c, true);
   });
   return { map, glow };
+}
+
+function brickTexture() {
+  const texture = canvasTexture(256, 256, (c) => {
+    c.fillStyle = '#6d2c1f';
+    c.fillRect(0, 0, 256, 256);
+    for (let row = 0; row < 16; row++) {
+      for (let i = -1; i < 6; i++) {
+        c.fillStyle = ['#8f3a28', '#843323', '#994330'][(row * 7 + i * 5 + 30) % 3];
+        c.fillRect(i * 48 + (row % 2) * 24, row * 16, 45, 13);
+      }
+    }
+  });
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 2);
+  return texture;
+}
+
+/** Escamas de la cúpula */
+function scalesTexture() {
+  const texture = canvasTexture(128, 256, (c) => {
+    c.fillStyle = '#565a78';
+    c.fillRect(0, 0, 128, 256);
+    c.lineWidth = 3;
+    for (let row = 0; row < 17; row++) {
+      for (let i = -1; i < 9; i++) {
+        c.beginPath();
+        c.arc(i * 16 + (row % 2) * 8, row * 16, 9, 0, Math.PI);
+        c.fillStyle = '#666a8a';
+        c.fill();
+        c.strokeStyle = '#34374f';
+        c.stroke();
+      }
+    }
+  });
+  texture.wrapS = THREE.RepeatWrapping;
+  return texture;
 }
 
 function grapeMesh() {
@@ -211,15 +258,16 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
   key.shadow.bias = -0.0008;
   key.shadow.normalBias = 0.03;
   const uplight = new THREE.PointLight('#ffb35c', 26, 11, 1.8);
-  uplight.position.set(0, -2.1, 4.2);
+  uplight.position.set(0, -2.2, 5.2);
   const rim = new THREE.DirectionalLight('#7a8cff', 1.6);
   rim.position.set(6, 3, -4);
   scene.add(key, uplight, rim);
 
-  const stone = new THREE.MeshStandardMaterial({ color: '#e6d6b2', roughness: 0.82 });
-  const brick = new THREE.MeshStandardMaterial({ color: '#84301f', roughness: 0.85 });
+  const stone = new THREE.MeshStandardMaterial({ color: '#ece0c6', roughness: 0.82 });
+  const brick = new THREE.MeshStandardMaterial({ map: brickTexture(), roughness: 0.9 });
   const slate = new THREE.MeshStandardMaterial({ color: '#363a5c', roughness: 0.55, metalness: 0.2 });
-  const iron = new THREE.MeshStandardMaterial({ color: '#34324c', roughness: 0.4, metalness: 0.75 });
+  const iron = new THREE.MeshStandardMaterial({ color: '#4b4d68', roughness: 0.45, metalness: 0.55 });
+  const bronze = new THREE.MeshStandardMaterial({ color: '#6f6a62', roughness: 0.38, metalness: 0.7, envMapIntensity: 1.8 });
   const gold = new THREE.MeshStandardMaterial({ color: '#f5b52e', roughness: 0.2, metalness: 1, envMapIntensity: 2.6, emissive: '#7a4300', emissiveIntensity: 0.35 });
   const ink = new THREE.MeshStandardMaterial({ color: '#1d1a2e', roughness: 0.35 });
 
@@ -235,43 +283,161 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
   };
   const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z);
 
-  // Cuerpo de la torre
-  box(3.1, 3.7, 2.8, stone, 0, 0.05, 0);
-  for (const x of [-1.43, 1.43]) for (const z of [-1.3, 1.3]) box(0.42, 3.3, 0.42, brick, x, -0.05, z);
-  box(3.5, 0.2, 3.2, stone, 0, -1.72, 0);
-  box(3.45, 0.14, 3.15, stone, 0, 1.68, 0);
-  box(3.75, 0.18, 3.45, stone, 0, 1.84, 0);
-  box(3.3, 0.16, 3.0, stone, 0, 2.0, 0);
-  for (const x of [-1.6, 1.6]) for (const z of [-1.45, 1.45]) {
-    box(0.26, 0.34, 0.26, stone, x, 2.2, z);
-    add(new THREE.SphereGeometry(0.16, 16, 12), stone, x, 2.48, z);
-  }
+  /** Muchas piezas iguales en una sola llamada de dibujo */
+  const many = (geometry: THREE.BufferGeometry, material: THREE.Material, places: THREE.Object3D[]) => {
+    const mesh = new THREE.InstancedMesh(geometry, material, places.length);
+    places.forEach((p, i) => {
+      p.updateMatrix();
+      mesh.setMatrixAt(i, p.matrix);
+    });
+    mesh.castShadow = mesh.receiveShadow = true;
+    town.add(mesh);
+  };
+  const place = (x: number, y: number, z: number, rotationY = 0) => {
+    const p = new THREE.Object3D();
+    p.position.set(x, y, z);
+    p.rotation.y = rotationY;
+    return p;
+  };
+  const SIDES = [0, 1, 2, 3].map((i) => (i * Math.PI) / 2);
 
-  // Templete de hierro con la campana
-  add(new THREE.CylinderGeometry(1.0, 1.1, 0.14, 32), iron, 0, 2.14, 0);
+  // Torre cuadrada de piedra: cuerpo del reloj y, debajo, otro más bajo con un paño de ladrillo
+  const W = HALF * 2;
+  const joints = new THREE.MeshStandardMaterial({ color: '#a89672', roughness: 0.9 });
+  box(W - 0.06, 6.4, W - 0.06, joints, 0, -1.4, 0);
+  box(W + 0.16, 0.12, W + 0.16, stone, 0, -1.98, 0);
+  box(W + 0.3, 0.1, W + 0.3, stone, 0, -1.87, 0);
+  // Esquinas almohadilladas
+  const blocks: THREE.Object3D[] = [];
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    for (let i = 0; i < 8; i++) blocks.push(place(x * (HALF - 0.17), -1.6 + i * 0.425, z * (HALF - 0.17)));
+    for (let i = 0; i < 4; i++) blocks.push(place(x * (HALF - 0.17), -2.26 - i * 0.425, z * (HALF - 0.17)));
+  }
+  many(new THREE.BoxGeometry(0.42, 0.37, 0.42), stone, blocks);
+  // Paños de ladrillo en las cuatro caras
+  const at = (side: number, distance: number, y: number) => place(Math.sin(side) * distance, y, Math.cos(side) * distance, side);
+  many(new THREE.BoxGeometry(2.78, 3.3, 0.05), brick, SIDES.map((a) => at(a, HALF - 0.02, -0.08)));
+  many(new THREE.BoxGeometry(1.5, 0.72, 0.05), stone, SIDES.map((a) => at(a, HALF - 0.02, -2.72)));
+  many(new THREE.BoxGeometry(1.3, 0.54, 0.05), brick, SIDES.map((a) => at(a, HALF, -2.72)));
+  // Entrepaños lisos por encima y por debajo del ladrillo
+  many(new THREE.BoxGeometry(2.9, 0.16, 0.05), stone, SIDES.map((a) => at(a, HALF - 0.02, 1.64)));
+  many(new THREE.BoxGeometry(2.9, 1.3, 0.04), stone, SIDES.map((a) => at(a, HALF - 0.03, -2.65)));
+  // Molduras y cornisa
+  box(W + 0.14, 0.12, W + 0.14, stone, 0, 1.76, 0);
+  box(W + 0.26, 0.08, W + 0.26, stone, 0, 1.86, 0);
+  box(W + 0.36, 0.1, W + 0.36, stone, 0, 2.06, 0);
+  box(W + 0.62, 0.12, W + 0.62, stone, 0, 2.17, 0);
+  const CORNICE = 2.23;
+
+  // Un frontón pequeño en cada cara, con el centro de ladrillo
+  const triangle = (half: number, h: number, depth: number) => new THREE.ExtrudeGeometry(
+    new THREE.Shape([new THREE.Vector2(-half, 0), new THREE.Vector2(half, 0), new THREE.Vector2(0, h)]), { depth, bevelEnabled: false });
+  many(triangle(1.22, 0.58, 0.62), stone, SIDES.map((a) => at(a, HALF - 0.52, CORNICE)));
+  many(triangle(0.72, 0.34, 0.04), brick, SIDES.map((a) => at(a, HALF + 0.09, CORNICE + 0.06)));
+
+  // Templete octogonal de hierro
+  const octagon = (top: number, bottom: number, h: number) => new THREE.CylinderGeometry(top, bottom, h, 8, 1, false, Math.PI / 8);
+  const TEMPLE_R = 1.14;
+  const COLUMN_TOP = 4.2;
+  add(octagon(1.3, 1.42, 0.2), iron, 0, CORNICE + 0.1, 0);
+  const corners = [...Array(8)].map((_, i) => Math.PI / 8 + (i * Math.PI) / 4);
+  const around = (radius: number, y: number) => corners.map((a) => place(Math.sin(a) * radius, y, Math.cos(a) * radius, a));
+  const columnHeight = COLUMN_TOP - CORNICE - 0.2;
+  many(new THREE.CylinderGeometry(0.05, 0.06, columnHeight, 10), iron, around(TEMPLE_R, CORNICE + 0.2 + columnHeight / 2));
+  many(new THREE.CylinderGeometry(0.11, 0.06, 0.12, 10), iron, around(TEMPLE_R, COLUMN_TOP - 0.06));
+  many(new THREE.CylinderGeometry(0.08, 0.1, 0.16, 10), iron, around(TEMPLE_R, CORNICE + 0.28));
+  // Barandilla
+  const rail: THREE.Object3D[] = [];
+  const bars: THREE.Object3D[] = [];
+  const apothem = TEMPLE_R * Math.cos(Math.PI / 8);
+  const sideLength = 2 * TEMPLE_R * Math.sin(Math.PI / 8);
   for (let i = 0; i < 8; i++) {
-    const a = (i * Math.PI) / 4 + Math.PI / 8;
-    add(new THREE.CylinderGeometry(0.04, 0.04, 0.75, 8), iron, Math.cos(a) * 0.88, 2.55, Math.sin(a) * 0.88);
+    const a = (i * Math.PI) / 4;
+    rail.push(at(a, apothem, CORNICE + 0.66));
+    for (let k = -2; k <= 2; k++) {
+      const p = at(a, apothem, CORNICE + 0.43);
+      p.position.x += Math.cos(a) * k * (sideLength / 6);
+      p.position.z -= Math.sin(a) * k * (sideLength / 6);
+      bars.push(p);
+    }
   }
-  for (let i = 0; i < 4; i++) {
-    const arch = add(new THREE.TorusGeometry(0.88, 0.04, 8, 32, Math.PI), iron, 0, 2.92, 0);
-    arch.scale.y = 0.62;
-    arch.rotation.y = (i * Math.PI) / 4 + Math.PI / 8;
-  }
-  const hoop = add(new THREE.TorusGeometry(0.88, 0.05, 8, 48), iron, 0, 2.92, 0);
-  hoop.rotation.x = Math.PI / 2;
-  add(new THREE.CylinderGeometry(0.035, 0.05, 1.95, 10), iron, 0, 4.3, 0);
-  add(new THREE.SphereGeometry(0.08, 16, 12), gold, 0, 5.28, 0);
+  many(new THREE.BoxGeometry(sideLength, 0.035, 0.035), iron, rail);
+  many(new THREE.CylinderGeometry(0.012, 0.012, 0.46, 5), iron, bars);
 
-  const bell = new THREE.Group();
-  bell.position.set(0, 3.2, 0);
-  const profile = [[0, 0], [0.14, -0.02], [0.2, -0.12], [0.24, -0.34], [0.32, -0.5], [0.42, -0.6], [0.4, -0.62], [0, -0.6]];
-  add(new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 32), gold, 0, 0, 0, bell);
-  add(new THREE.SphereGeometry(0.09, 16, 12), iron, 0, -0.64, 0, bell);
-  scene.add(bell);
+  // Cornisa del templete, crestería y cúpula de gajos con escamas
+  add(octagon(1.24, 1.16, 0.12), iron, 0, COLUMN_TOP + 0.06, 0);
+  add(octagon(1.38, 1.3, 0.1), iron, 0, COLUMN_TOP + 0.17, 0);
+  add(octagon(1.24, 1.24, 0.12), iron, 0, COLUMN_TOP + 0.28, 0);
+  const DOME_Y = COLUMN_TOP + 0.3;
+  const crest: THREE.Object3D[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    for (let k = -2; k <= 2; k++) {
+      const p = at(a, 1.24 * Math.cos(Math.PI / 8), DOME_Y + 0.04);
+      p.position.x += Math.cos(a) * k * 0.18;
+      p.position.z -= Math.sin(a) * k * 0.18;
+      crest.push(p);
+    }
+  }
+  many(new THREE.TorusGeometry(0.075, 0.02, 6, 10, Math.PI), iron, crest);
+  const DOME_H = 1.12;
+  const domeProfile = [...Array(17)].map((_, i) => {
+    const t = i / 16;
+    return new THREE.Vector2(Math.max(0.05, 1.15 * Math.sqrt(1 - Math.pow(t, 2.3))), t * DOME_H);
+  });
+  const scales = scalesTexture();
+  scales.repeat.set(8 * 3, 1);
+  add(new THREE.LatheGeometry(domeProfile, 8, Math.PI / 8), new THREE.MeshStandardMaterial({ map: scales, roughness: 0.5, metalness: 0.35, flatShading: true }), 0, DOME_Y, 0);
+  const ribCurve = new THREE.CatmullRomCurve3(domeProfile.map((p) => new THREE.Vector3(0, p.y, p.x)));
+  many(new THREE.TubeGeometry(ribCurve, 24, 0.032, 6), iron, corners.map((a) => place(0, DOME_Y, 0, a)));
+
+  // Remate: bolas, rosa de los vientos y veleta
+  const TIP = DOME_Y + DOME_H;
+  add(new THREE.CylinderGeometry(0.07, 0.14, 0.1, 14), iron, 0, TIP + 0.03, 0);
+  add(new THREE.SphereGeometry(0.1, 16, 12), iron, 0, TIP + 0.15, 0);
+  add(new THREE.CylinderGeometry(0.014, 0.022, 0.72, 8), iron, 0, TIP + 0.55, 0);
+  add(new THREE.TorusGeometry(0.21, 0.013, 6, 36), iron, 0, TIP + 0.32, 0).rotation.x = Math.PI / 2;
+  box(0.42, 0.013, 0.013, iron, 0, TIP + 0.32, 0);
+  box(0.013, 0.013, 0.42, iron, 0, TIP + 0.32, 0);
+  const vane = new THREE.Shape([[-0.2, 0.04], [-0.2, -0.04], [0.08, -0.012], [0.08, -0.05], [0.2, 0], [0.08, 0.05], [0.08, 0.012]].map(([x, y]) => new THREE.Vector2(x, y)));
+  add(new THREE.ExtrudeGeometry(vane, { depth: 0.012, bevelEnabled: false }), iron, 0, TIP + 0.66, 0).rotation.y = 0.5;
+  add(new THREE.SphereGeometry(0.035, 10, 8), iron, 0, TIP + 0.9, 0);
+
+  // Las tres campanas de los cuartos, fuera del templete, en las esquinas
+  const bellProfile = [[0, 0], [0.16, -0.02], [0.24, -0.12], [0.27, -0.36], [0.33, -0.56], [0.45, -0.7], [0.43, -0.73], [0, -0.68]]
+    .map(([x, y]) => new THREE.Vector2(x, y));
+  const hangBell = (x: number, z: number, size: number) => {
+    const turn = Math.atan2(x, z);
+    const top = CORNICE + 0.12 + size * 1.02;
+    const rack = new THREE.Group();
+    rack.position.set(x, 0, z);
+    rack.rotation.y = turn;
+    town.add(rack);
+    const piece = (g: THREE.BufferGeometry, px: number, py: number) => {
+      const m = add(g, iron, px, py, 0, rack);
+      m.castShadow = true;
+      return m;
+    };
+    for (const side of [-1, 1]) {
+      const px = side * (0.45 * size + 0.1);
+      piece(new THREE.CylinderGeometry(0.028, 0.034, top - CORNICE + 0.16, 8), px, (top + CORNICE + 0.16) / 2);
+      piece(new THREE.ConeGeometry(0.045, 0.16, 8), px, top + 0.24);
+    }
+    piece(new THREE.CylinderGeometry(0.022, 0.022, size * 0.9 + 0.5, 8), 0, top + 0.02).rotation.z = Math.PI / 2;
+    const bell = new THREE.Group();
+    bell.position.set(0, top, 0);
+    bell.scale.setScalar(size);
+    add(new THREE.LatheGeometry(bellProfile, 32), bronze, 0, 0, 0, bell);
+    add(new THREE.SphereGeometry(0.08, 14, 10), ink, 0, -0.74, 0, bell);
+    rack.add(bell);
+    return bell;
+  };
+  const CORNER = HALF - 0.32;
+  const bigBell = hangBell(CORNER, CORNER, 1);
+  const smallBells = [hangBell(-CORNER, CORNER, 0.78), hangBell(-CORNER, -CORNER, 0.68)];
 
   // La bola
-  const ball = add(new THREE.SphereGeometry(0.33, 40, 28), gold, 0, BALL_TOP, 0, scene);
+  const ball = add(new THREE.SphereGeometry(0.3, 40, 28), gold, 0, BALL_TOP, 0, scene);
   const haloTexture = canvasTexture(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, 'rgba(255,205,95,0.9)');
@@ -282,31 +448,46 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
   });
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(halo);
+  // Ilumina por dentro el templete
+  const lantern = new THREE.PointLight('#ffc065', 5, 5, 1.6);
+  lantern.position.set(0, 3.5, 0);
+  scene.add(lantern);
 
-  // Casa de Correos, bajo la torre
-  const roofGeometry = new THREE.CylinderGeometry(3.4, 4.6, 0.9, 4, 1, false, Math.PI / 4);
-  roofGeometry.scale(3.1, 1, 0.98);
-  add(roofGeometry, slate, 0, -2.2, -0.6).material = Object.assign(slate.clone(), { flatShading: true });
-  box(20.6, 0.22, 6.6, stone, 0, -2.72, -0.6);
-  const facade = facadeTextures(14);
-  add(new THREE.BoxGeometry(20, 5, 6), new THREE.MeshStandardMaterial({ map: facade.map, emissiveMap: facade.glow, emissive: '#ffffff', emissiveIntensity: 1.5, roughness: 0.9 }), 0, -5.3, -0.6);
-  // Frontón central
-  const gable = new THREE.Shape([new THREE.Vector2(-2.3, 0), new THREE.Vector2(2.3, 0), new THREE.Vector2(0, 0.85)]);
-  add(new THREE.ExtrudeGeometry(gable, { depth: 0.35, bevelEnabled: false }), stone, 0, -2.62, 2.45);
+  // Casa de Correos: los dos cuerpos escalonados que abrazan la torre, el frontón y la fachada
+  const WING = 4.6;
+  box(WING * 2, 1.1, 3.9, stone, 0, -3.35, 0);
+  box(WING * 2 + 0.2, 0.12, 4.1, stone, 0, -2.76, 0);
+  box(WING * 2 + 0.16, 0.12, 4.06, stone, 0, -3.92, 0);
+  box(WING * 2 + 0.06, 2.0, 3.96, stone, 0, -4.9, 0);
+  many(new THREE.BoxGeometry(1.0, 0.36, 0.05), brick, [-3.15, 3.15].map((x) => place(x, -3.32, 1.96)));
+  many(new THREE.BoxGeometry(1.9, 0.7, 0.05), brick, [-3.15, 3.15].map((x) => place(x, -4.6, 1.99)));
+  const gable = add(triangle(4.9, 1.75, 0.5), stone, 0, -6.1, 2.2);
+  gable.castShadow = true;
+  add(triangle(3.7, 1.25, 0.04), new THREE.MeshStandardMaterial({ color: '#c9b994', roughness: 0.9 }), 0, -5.92, 2.69);
+  box(10.2, 0.2, 0.9, stone, 0, -6.18, 2.4);
+  // Tejados de teja a los lados
+  const tiles = new THREE.MeshStandardMaterial({ color: '#8a4a34', roughness: 0.9 });
+  for (const x of [-9.3, 9.3]) {
+    const roof = box(9.3, 0.12, 4.2, tiles, x, -5.55, 0.1);
+    roof.rotation.x = 0.22;
+  }
+  box(28.4, 0.18, 5.9, stone, 0, -6.05, -0.5);
+  const facade = facadeTextures(20, 3);
+  add(new THREE.BoxGeometry(28, 8.4, 5.6), new THREE.MeshStandardMaterial({ map: facade.map, emissiveMap: facade.glow, emissive: '#ffffff', emissiveIntensity: 1.3, roughness: 0.9 }), 0, -10.3, -0.5);
 
   // Edificios de alrededor, en penumbra
-  const far = facadeTextures(5);
+  const far = facadeTextures(5, 2);
   const farMaterial = new THREE.MeshStandardMaterial({ map: far.map, emissiveMap: far.glow, emissive: '#ffffff', emissiveIntensity: 0.8, color: '#5a5a92', roughness: 1 });
-  ([[-9.5, -3.4, -9, 6, 6], [-4.2, -4, -13, 5, 5], [4.6, -3.6, -12, 5, 6], [10, -3, -8.5, 6, 7], [-16, -3, -7, 6, 8], [16.5, -3.4, -7, 6, 7]] as const)
+  ([[-10.5, -4.6, -9, 6, 6], [-4.6, -5, -13, 5, 5], [5.2, -4.6, -12, 5, 6], [11, -4.2, -9, 6, 7], [-17, -4.2, -8, 6, 8], [17.5, -4.6, -8, 6, 7]] as const)
     .forEach(([x, y, z, w, h]) => {
       add(new THREE.BoxGeometry(w, h, 4), farMaterial, x, y, z).castShadow = false;
       box(w + 0.3, 0.3, 4.3, slate, x, y + h / 2, z).castShadow = false;
     });
 
   // ---------- Reloj: una moneda con la esfera por delante y la cara por detrás ----------
-  const frame = add(new THREE.TorusGeometry(DIAL_R + 0.1, 0.13, 20, 72), gold, 0, 0, 1.45);
+  const frame = add(new THREE.TorusGeometry(DIAL_R + 0.1, 0.13, 20, 72), iron, 0, 0, HALF + 0.05);
   frame.castShadow = false;
-  add(new THREE.CircleGeometry(DIAL_R + 0.1, 64), ink, 0, 0, 1.42).castShadow = false;
+  add(new THREE.CircleGeometry(DIAL_R + 0.1, 64), ink, 0, 0, HALF + 0.02).castShadow = false;
 
   const coin = new THREE.Group();
   coin.position.z = DIAL_Z;
@@ -330,6 +511,18 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
   const hourHand = hand(0.62, 0.06, ink, 0.09);
   const minuteHand = hand(0.92, 0.042, ink, 0.13);
   const secondHand = hand(0.98, 0.014, new THREE.MeshStandardMaterial({ color: '#b8321f', roughness: 0.4 }), 0.17);
+  // Los relojes de los lados: la torre real tiene uno en cada cara
+  const sideHands = [-1, 1].map((side) => {
+    const clockFace = new THREE.Group();
+    clockFace.position.x = side * (HALF + 0.04);
+    clockFace.rotation.y = (side * Math.PI) / 2;
+    scene.add(clockFace);
+    add(new THREE.TorusGeometry(DIAL_R + 0.06, 0.11, 14, 56), iron, 0, 0, 0, clockFace);
+    add(new THREE.CircleGeometry(DIAL_R, 48), dialMaterial, 0, 0, 0.02, clockFace);
+    const hands = [hourHand.clone(), minuteHand.clone()];
+    hands.forEach((h) => clockFace.add(h));
+    return hands;
+  });
   const cap = add(new THREE.SphereGeometry(0.085, 20, 14), gold, 0, 0, 0.17, coin);
   cap.scale.z = 0.6;
 
@@ -371,6 +564,11 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
     brow.rotation.z = Math.PI / 2 - side * 0.2;
     return brow;
   });
+  // Gota de sudor, que resbala por la sien
+  const dropProfile = [[0, -0.13], [0.07, -0.11], [0.105, -0.05], [0.1, 0.01], [0.065, 0.09], [0.025, 0.17], [0, 0.23]]
+    .map(([x, y]) => new THREE.Vector2(x, y));
+  const sweat = add(new THREE.LatheGeometry(dropProfile, 24), new THREE.MeshPhysicalMaterial({ color: '#58b9f5', emissive: '#1d6fae', emissiveIntensity: 0.5, roughness: 0.12, clearcoat: 1 }), 0, 0, 0, face);
+  sweat.visible = false;
   const mouthAnchor = new THREE.Object3D();
   mouthAnchor.position.set(0, -0.42, surface(0, -0.42) + 0.04);
   face.add(mouthAnchor);
@@ -391,7 +589,7 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
 
   // Onda dorada de cada campanada
   const waveMaterial = new THREE.MeshBasicMaterial({ color: '#ffd873', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-  const wave = add(new THREE.RingGeometry(DIAL_R * 1.12, DIAL_R * 1.2, 72), waveMaterial, 0, 0, 1.75, scene);
+  const wave = add(new THREE.RingGeometry(DIAL_R * 1.12, DIAL_R * 1.2, 72), waveMaterial, 0, 0, HALF + 0.4, scene);
 
   // Fuegos artificiales
   const BURSTS = 5;
@@ -468,7 +666,7 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
 
-  let state: SceneState = { offsetTime: 0, chime: 0, showFace: false, isEating: false, isCelebrating: false, eaten: 0, close: false };
+  let state: SceneState = { offsetTime: 0, chime: 0, showFace: false, isEating: false, isCelebrating: false, eaten: 0, isRushing: false, close: false };
   let zoom = 0;
   let flip = 0;
   let cheek = 1;
@@ -500,13 +698,17 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
     const h = (date.getHours() % 12) + m / 60;
     hourHand.rotation.z = (-h * Math.PI) / 6;
     minuteHand.rotation.z = (-m * Math.PI) / 30;
+    sideHands.forEach(([hh, mm]) => {
+      hh.rotation.z = hourHand.rotation.z;
+      mm.rotation.z = minuteHand.rotation.z;
+    });
     secondHand.rotation.z = (-s * Math.PI) / 30;
 
     const left = TARGET_DATE.getTime() - now;
     const drop = clamp01((-T_CARILLON_START - left) / (T_BALL_DOWN - T_CARILLON_START));
     ball.position.y = BALL_TOP + (BALL_BOTTOM - BALL_TOP) * drop;
     halo.position.copy(ball.position);
-    halo.scale.setScalar(drop > 0 && drop < 1 ? 2.5 + Math.sin(clock * 6) * 0.2 : 1.7);
+    halo.scale.setScalar(drop > 0 && drop < 1 ? 2.2 + Math.sin(clock * 6) * 0.2 : 1.4);
 
     zoom = approach(zoom, state.close ? 1 : 0, 1.6, dt);
     flip = approach(flip, state.showFace ? 1 : 0, 6, dt);
@@ -515,7 +717,15 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
 
     sinceChime += dt;
     const hit = Math.exp(-sinceChime * 3);
-    bell.rotation.z = reducedMotion ? 0 : Math.sin(sinceChime * 7) * 0.5 * Math.exp(-sinceChime * 0.9);
+    // Las campanas de fuera son las de los cuartos: se balancean con ellos y se quedan quietas en las campanadas
+    const swing = (seconds: number) => (reducedMotion || seconds < 0 ? 0 : Math.sin(seconds * 7) * 0.4 * Math.exp(-seconds * 0.9));
+    const quarters = -T_QUARTERS_START - left;
+    const sinceQuarter = quarters >= 0 && left > 0
+      ? (quarters - Math.min(3, Math.floor(quarters / QUARTER_INTERVAL)) * QUARTER_INTERVAL) / 1000
+      : -1;
+    // Primero la aguda y luego la grave
+    smallBells.forEach((b) => (b.rotation.z = swing(sinceQuarter)));
+    bigBell.rotation.z = swing(sinceQuarter - 0.9);
     coin.scale.setScalar(1 + hit * 0.07);
     uplight.intensity = 26 + hit * 60;
     waveMaterial.opacity = reducedMotion ? 0 : Math.max(0, 0.75 * (1 - sinceChime / 1.3));
@@ -530,6 +740,14 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
     open.scale.setScalar(Math.max(0.1, mouthOpen * 1.15));
     heart.visible = isCelebrating;
     heart.scale.setScalar(1.05 + Math.sin(clock * 10) * 0.12);
+    sweat.visible = state.isRushing;
+    if (state.isRushing) {
+      const fall = reducedMotion ? 0.35 : (clock % 1.3) / 1.3;
+      const y = 0.52 - fall * fall * 0.5;
+      sweat.position.set(0.72, y, surface(0.72, y) + 0.06);
+      // Brota, resbala y se encoge antes de volver a salir
+      sweat.scale.setScalar(1.45 * Math.min(1, fall * 5, (1 - fall) * 6));
+    }
     const closedEyes = isCelebrating || isEating;
     eyes.forEach((e) => (e.visible = !closedEyes));
     // Parpadeo

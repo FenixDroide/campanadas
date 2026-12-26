@@ -168,6 +168,8 @@ const App: React.FC = () => {
   const isCelebrating = phase === AppPhase.CELEBRATION;
   const showFace = isChimes || isCelebrating;
   const eatenCount = Object.keys(grapeStatus).length;
+  // Va más rápido que las campanadas: la cara suda hasta que lo alcanzan
+  const isRushing = isChimes && eatenCount > chimeCount;
   const canEat = isChimes && chimeCount > 0 && eatenCount < 12 && !chimeResults[chimeCount];
   const { days, hms } = splitCountdown(timeDiff);
   const canRehearse = !isRehearsal && phase === AppPhase.COUNTDOWN && timeDiff > REHEARSAL_CUTOFF_MS;
@@ -214,6 +216,7 @@ const App: React.FC = () => {
         isEating={isMouthOpen}
         isCelebrating={isCelebrating}
         eaten={eatenCount}
+        isRushing={isRushing}
         close={phase >= AppPhase.QUARTERS}
       />
 
@@ -245,7 +248,7 @@ const App: React.FC = () => {
                 ballProgress={ballProgress}
                 chime={isChimes ? chimeCount : 0}
                 overlayVisible={showFace}
-                overlay={<CheekyFace grapeCount={eatenCount} isEating={isMouthOpen} isCelebrating={isCelebrating} mouthRef={mouthRef} />}
+                overlay={<CheekyFace grapeCount={eatenCount} isRushing={isRushing} isEating={isMouthOpen} isCelebrating={isCelebrating} mouthRef={mouthRef} />}
               />
             </div>
           )}
