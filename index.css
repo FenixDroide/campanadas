@@ -71,6 +71,9 @@ html, body {
 .zona-uvas { grid-area: uvas; }
 .zona-pie { grid-area: pie; }
 
+/* A la altura de la cuenta atrás, que va centrada con una línea debajo */
+.engranaje { top: calc(50% - 2.4rem); }
+
 /* Móvil en horizontal: torre a la izquierda, uvas a la derecha */
 @media (orientation: landscape) and (max-height: 560px) {
   .juego {

@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppPhase, FaceEntrance, FlyingGrapeState, GrapeResult } from './types';
 import type { TowerSceneHandle } from './scene/towerScene';
 import Stage from './components/Stage';
 import Tower from './components/Tower';
 import GrapeGrid from './components/GrapeGrid';
+import ZoneCard from './components/ZoneCard';
 import CheekyFace from './components/CheekyFace';
 import FlyingGrape from './components/FlyingGrape';
 import MessageOverlay from './components/MessageOverlay';
@@ -33,18 +34,28 @@ import {
   T_CELEBRATION_START,
   MESSAGE_AUTO_CLOSE_MS,
 } from './config/constants';
+import { loadZone, saveZone, Zone, zoneName, zoneShift } from './config/timezones';
 import audioService from './services/audioService';
 
 declare const __APP_VERSION__: string;
 
-/** Con las campanadas de verdad cerca (o sonando) ya no se ensaya; cuenta la hora real, no la del ensayo */
-const rehearsalsOpen = () => {
-  const left = TARGET_DATE.getTime() - Date.now();
+/** Lo que falta para la medianoche de verdad, en la zona elegida y sin contar el ensayo */
+const realLeft = (shift: number) => TARGET_DATE.getTime() - Date.now() - shift;
+
+/** Con las campanadas de verdad cerca (o sonando) ya no se ensaya */
+const rehearsalsOpen = (shift: number) => {
+  const left = realLeft(shift);
   return left > REHEARSAL_CLOSE_MS || left <= -T_CELEBRATION_START;
 };
 
 const YEAR = NEW_YEAR;
 document.title = `Campanadas ${YEAR} · Cómete las 12 uvas`;
+
+/** Engranaje de 8 dientes en un viewBox de 24 */
+const GEAR = `M${[...Array(8)].flatMap((_, i) => [[-15, 7.4], [-9, 10], [9, 10], [15, 7.4]].map(([deg, r]) => {
+  const a = ((i * 45 + deg) * Math.PI) / 180;
+  return `${(12 + r * Math.sin(a)).toFixed(2)} ${(12 - r * Math.cos(a)).toFixed(2)}`;
+})).join('L')}Z`;
 
 const ENTRANCES: FaceEntrance[] = ['abajo', 'izquierda', 'derecha'];
 /** Una entrada al azar, distinta de la anterior */
@@ -61,7 +72,11 @@ function splitCountdown(ms: number) {
 }
 
 const App: React.FC = () => {
-  const [offsetTime, setOffsetTime] = useState(0);
+  const [zone, setZone] = useState<Zone>(loadZone);
+  const shift = useMemo(() => zoneShift(zone), [zone]);
+  // En un ensayo la hora es la del ensayo, sea cual sea la zona
+  const [rehearsalOffset, setRehearsalOffset] = useState<number | null>(null);
+  const offsetTime = rehearsalOffset ?? shift;
   const { phase, timeState, chimeCount, timeDiff } = useCampanadasTimer({ offsetTime });
   useAudioController({ phase, timeDiff });
   useFireworks({ phase });
@@ -79,6 +94,7 @@ const App: React.FC = () => {
   const [showResult, setShowResult] = useState(false);
   // Al salir de un ensayo a medias: invitación a compartir, sin puntuación
   const [showInvite, setShowInvite] = useState(false);
+  const [showZones, setShowZones] = useState(false);
   const [grapeImage, setGrapeImage] = useState<string | null>(null);
 
   const mouthTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -124,25 +140,25 @@ const App: React.FC = () => {
     if (phase !== AppPhase.COUNTDOWN) setShowInvite(false);
     // Quien abre la página con el año ya empezado no ha jugado: no hay resultado que enseñar
     if (phase === AppPhase.CELEBRATION && playedRef.current) {
-      const t = setTimeout(() => setShowResult(true), RESULT_DELAY_MS);
+      const t = setTimeout(() => playedRef.current && setShowResult(true), RESULT_DELAY_MS);
       return () => clearTimeout(t);
     }
   }, [phase, resetGame]);
 
   const startRehearsal = useCallback(() => {
-    if (!rehearsalsOpen()) return;
+    if (!rehearsalsOpen(shift)) return;
     audioService.init();
     resetGame();
     setShowInvite(false);
     setIsRehearsal(true);
-    setOffsetTime(TARGET_DATE.getTime() - REHEARSAL_LEAD_MS - Date.now());
-  }, [resetGame]);
+    setRehearsalOffset(TARGET_DATE.getTime() - REHEARSAL_LEAD_MS - Date.now());
+  }, [resetGame, shift]);
 
   const endRehearsal = useCallback(() => {
     resetGame();
     setMessage('');
     setIsRehearsal(false);
-    setOffsetTime(0);
+    setRehearsalOffset(null);
   }, [resetGame]);
 
   const leaveRehearsal = useCallback(() => {
@@ -156,12 +172,18 @@ const App: React.FC = () => {
   useEffect(() => {
     if (!isRehearsal) return;
     const check = () => {
-      const left = TARGET_DATE.getTime() - Date.now();
+      const left = realLeft(shift);
       if (left <= REHEARSAL_CUTOFF_MS && left > -T_CELEBRATION_START) endRehearsal();
     };
     const id = setInterval(check, 250);
     return () => clearInterval(id);
-  }, [isRehearsal, endRehearsal]);
+  }, [isRehearsal, endRehearsal, shift]);
+
+  const changeZone = useCallback((next: Zone) => {
+    resetGame();
+    setZone(next);
+    saveZone(next);
+  }, [resetGame]);
 
   /** Come una uva. Sin número (al tocar el reloj) se come la iluminada o, si ya no está, la primera que quede. */
   const eat = useCallback((wanted?: number) => {
@@ -232,15 +254,17 @@ const App: React.FC = () => {
   // Si la uva iluminada sigue ahí, no se dice «espera»
   const mustWait = !canEat && chimeCount < 12 && eatenCount < 12 && !!grapeStatus[chimeCount];
   const { days, hms } = splitCountdown(timeDiff);
-  const canRehearse = rehearsalsOpen();
+  const canRehearse = rehearsalsOpen(shift);
   const showButton = !isRehearsal && phase === AppPhase.COUNTDOWN && timeDiff > REHEARSAL_CUTOFF_MS;
+  // Ni en los ensayos ni con las campanadas encima, para no cambiar la hora sin querer
+  const canChangeZone = showButton || (!isRehearsal && phase === AppPhase.CELEBRATION);
 
   let title: React.ReactNode;
   let subtitle: React.ReactNode;
   switch (phase) {
     case AppPhase.COUNTDOWN:
       title = <span className="tabular-nums">{days > 0 && <>{days} {days === 1 ? 'día' : 'días'} </>}{hms}</span>;
-      subtitle = 'Con cada campanada, toca una uva';
+      subtitle = zone ? `Medianoche en ${zoneName(zone)}` : 'Con cada campanada, toca una uva';
       break;
     case AppPhase.CARILLON:
       title = 'Baja la bola';
@@ -260,7 +284,7 @@ const App: React.FC = () => {
       break;
     case AppPhase.CELEBRATION:
       title = `¡Feliz ${YEAR}!`;
-      subtitle = playedRef.current ? `${Object.keys(chimeResults).length} de 12 uvas a tiempo` : '';
+      subtitle = playedRef.current ? `${Object.keys(chimeResults).length} de 12 uvas a tiempo` : zone ? `En ${zoneName(zone)} ya es ${YEAR}` : '';
       break;
   }
 
@@ -320,6 +344,18 @@ const App: React.FC = () => {
         <div className="zona-texto relative flex flex-col justify-center text-center" aria-live={phase === AppPhase.COUNTDOWN ? 'off' : 'polite'}>
           <p className={`font-display leading-tight font-bold ${canEat ? 'text-oro-claro' : 'text-piedra'} ${phase === AppPhase.COUNTDOWN && days > 0 ? 'text-[clamp(1.5rem,8vw,1.875rem)]' : 'text-[clamp(1.75rem,9vw,2.25rem)]'}`}>{title}</p>
           <p className="mt-1 min-h-7 text-lg text-piedra/85">{subtitle}</p>
+          {canChangeZone && (
+            <button
+              onClick={() => setShowZones(true)}
+              aria-label="Elegir uso horario"
+              className="engranaje absolute right-0 flex h-11 w-11 items-center justify-center rounded-full text-piedra/80 hover:text-oro-claro focus-visible:outline-2 focus-visible:outline-oro active:scale-90"
+            >
+              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                <path d={GEAR} />
+                <circle cx="12" cy="12" r="3.2" />
+              </svg>
+            </button>
+          )}
           <MessageOverlay message={message} duration={MESSAGE_AUTO_CLOSE_MS} onClose={closeMessage} />
         </div>
 
@@ -342,6 +378,15 @@ const App: React.FC = () => {
           <p className="text-xs text-piedra/50">v{__APP_VERSION__}</p>
         </footer>
       </div>
+
+      {showZones && canChangeZone && !showResult && (
+        <ZoneCard
+          zone={zone}
+          time={`${pad(timeState.hours)}:${pad(timeState.minutes)}`}
+          onChange={changeZone}
+          onClose={() => setShowZones(false)}
+        />
+      )}
 
       {showInvite && !showResult && (
         <ResultCard year={YEAR} chimeResults={{}} extraTaps={0} isRehearsal isInvite onRetry={canRehearse ? startRehearsal : undefined} onClose={() => setShowInvite(false)} />
