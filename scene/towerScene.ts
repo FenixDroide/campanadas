@@ -401,7 +401,7 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
   add(new THREE.ExtrudeGeometry(vane, { depth: 0.012, bevelEnabled: false }), iron, 0, TIP + 0.66, 0).rotation.y = 0.5;
   add(new THREE.SphereGeometry(0.035, 10, 8), iron, 0, TIP + 0.9, 0);
 
-  // Las tres campanas, fuera del templete, en las esquinas: la grande da las horas y las otras dos los cuartos
+  // Las tres campanas de los cuartos, fuera del templete, en las esquinas
   const bellProfile = [[0, 0], [0.16, -0.02], [0.24, -0.12], [0.27, -0.36], [0.33, -0.56], [0.45, -0.7], [0.43, -0.73], [0, -0.68]]
     .map(([x, y]) => new THREE.Vector2(x, y));
   const hangBell = (x: number, z: number, size: number) => {
@@ -431,9 +431,8 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
     return bell;
   };
   const CORNER = HALF - 0.32;
-  const hourBell = hangBell(CORNER, CORNER, 1);
-  const lowBell = hangBell(-CORNER, CORNER, 0.78);
-  const highBell = hangBell(-CORNER, -CORNER, 0.68);
+  const bigBell = hangBell(CORNER, CORNER, 1);
+  const smallBells = [hangBell(-CORNER, CORNER, 0.78), hangBell(-CORNER, -CORNER, 0.68)];
 
   // La bola
   const ball = add(new THREE.SphereGeometry(0.3, 40, 28), gold, 0, BALL_TOP, 0, scene);
@@ -711,13 +710,15 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
 
     sinceChime += dt;
     const hit = Math.exp(-sinceChime * 3);
-    // Balanceo de cada campana al sonar: las pequeñas en los cuartos (aguda y luego grave), la grande en las horas
+    // Las campanas de fuera son las de los cuartos: se balancean con ellos y se quedan quietas en las campanadas
     const swing = (seconds: number) => (reducedMotion || seconds < 0 ? 0 : Math.sin(seconds * 7) * 0.4 * Math.exp(-seconds * 0.9));
     const quarters = -T_QUARTERS_START - left;
-    const sinceQuarter = quarters >= 0 ? (quarters - Math.min(3, Math.floor(quarters / QUARTER_INTERVAL)) * QUARTER_INTERVAL) / 1000 : -1;
-    highBell.rotation.z = swing(sinceQuarter);
-    lowBell.rotation.z = swing(sinceQuarter - 0.9);
-    hourBell.rotation.z = swing(sinceChime);
+    const sinceQuarter = quarters >= 0 && left > 0
+      ? (quarters - Math.min(3, Math.floor(quarters / QUARTER_INTERVAL)) * QUARTER_INTERVAL) / 1000
+      : -1;
+    // Primero la aguda y luego la grave
+    smallBells.forEach((b) => (b.rotation.z = swing(sinceQuarter)));
+    bigBell.rotation.z = swing(sinceQuarter - 0.9);
     coin.scale.setScalar(1 + hit * 0.07);
     uplight.intensity = 26 + hit * 60;
     waveMaterial.opacity = reducedMotion ? 0 : Math.max(0, 0.75 * (1 - sinceChime / 1.3));
