@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AppPhase } from '../types';
 import audioService from '../services/audioService';
-import { T_QUARTERS_START, CHIME_INTERVAL } from '../config/constants';
+import { T_QUARTERS_START, QUARTER_INTERVAL, CHIME_INTERVAL } from '../config/constants';
 
 interface UseAudioControllerProps {
   phase: AppPhase;
@@ -16,6 +16,7 @@ export const useAudioController = ({ phase, timeDiff }: UseAudioControllerProps)
 
   // Effect for resuming Audio Context on user interaction
   useEffect(() => {
+    audioService.prepare();
     const resumeAudio = () => {
       audioService.init();
     };
@@ -35,6 +36,7 @@ export const useAudioController = ({ phase, timeDiff }: UseAudioControllerProps)
     if (prevPhaseRef.current !== phase) {
       // Al volver atrás (salir de un ensayo o repetirlo) todo tiene que poder sonar otra vez
       if (phase < prevPhaseRef.current) {
+        audioService.hushBells();
         carillonPlayedRef.current = false;
         prevQuarterIndexRef.current = -1;
         prevChimeIndexRef.current = -1;
@@ -54,7 +56,7 @@ export const useAudioController = ({ phase, timeDiff }: UseAudioControllerProps)
     // 2. Quarters Logic
     if (phase === AppPhase.QUARTERS) {
       const progress = Math.abs(T_QUARTERS_START) - timeDiff;
-      const quarterIdx = Math.floor(progress / 3500);
+      const quarterIdx = Math.ceil(progress / QUARTER_INTERVAL) - 1; // timeDiff llega redondeado hacia la medianoche
 
       if (quarterIdx >= 0 && quarterIdx < 4 && quarterIdx !== prevQuarterIndexRef.current) {
         audioService.playQuarter();

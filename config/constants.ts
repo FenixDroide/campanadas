@@ -3,9 +3,12 @@ export const TARGET_DATE = new Date(2027, 0, 1, 0, 0, 0);
 export const CHIME_INTERVAL = 3000; // 3 seconds per chime
 
 // Time thresholds (relative to target time 0, in milliseconds)
-export const T_CARILLON_START = -35000;
-export const T_QUARTERS_START = -20000;
-export const T_GAP_START = -5000;
+// Como en el reloj real: la bola se suelta 28 s antes, tarda unos 7 s en bajar y luego dan los cuartos
+export const T_CARILLON_START = -28000;
+export const T_BALL_DOWN = -21000;
+export const T_QUARTERS_START = -18000;
+export const QUARTER_INTERVAL = 4000;
+export const T_GAP_START = -3000;
 export const T_CELEBRATION_START = 12 * CHIME_INTERVAL; // Start of celebration phase
 
 // MOUTH ANIMATION
@@ -19,7 +22,7 @@ export const FIREWORKS_COLORS = ['#f2b632', '#ffe08a', '#ffffff', '#a3cc45', '#c
 export const MESSAGE_AUTO_CLOSE_MS = 2200;
 
 // ENSAYO
-export const REHEARSAL_LEAD_MS = 36500; // empieza justo antes de que baje la bola
+export const REHEARSAL_LEAD_MS = 29500; // empieza justo antes de que baje la bola
 export const REHEARSAL_CUTOFF_MS = 40000; // a esta distancia de la medianoche real se acaban los ensayos
 
 // La pantalla no se apaga desde 10 minutos antes hasta 10 después

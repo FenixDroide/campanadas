@@ -22,7 +22,7 @@ import {
   WAKE_LOCK_WINDOW_MS,
   RESULT_DELAY_MS,
   T_CARILLON_START,
-  T_QUARTERS_START,
+  T_BALL_DOWN,
   MESSAGE_AUTO_CLOSE_MS,
 } from './config/constants';
 import audioService from './services/audioService';
@@ -161,7 +161,7 @@ const App: React.FC = () => {
   // Progreso de la bola en la torre plana; la de 3D lo calcula sola
   const ballProgress =
     phase === AppPhase.COUNTDOWN ? 0
-      : phase === AppPhase.CARILLON ? (-T_CARILLON_START - timeDiff) / (T_QUARTERS_START - T_CARILLON_START)
+      : phase === AppPhase.CARILLON ? (-T_CARILLON_START - timeDiff) / (T_BALL_DOWN - T_CARILLON_START)
         : 1;
 
   const isChimes = phase === AppPhase.CHIMES;
