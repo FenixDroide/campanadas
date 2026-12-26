@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { TARGET_DATE, T_CARILLON_START, T_QUARTERS_START } from '../config/constants';
+import { TARGET_DATE, T_CARILLON_START, T_BALL_DOWN } from '../config/constants';
 
 /**
  * La Puerta del Sol en 3D. Es sólo decorado: las horas, el sonido y la puntuación
@@ -144,11 +144,7 @@ function grapeMesh() {
     new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.95, 0), new THREE.Vector3(0.04, 1.2, 0), new THREE.Vector3(0.24, 1.42, 0)]), 12, 0.065, 8),
     new THREE.MeshStandardMaterial({ color: '#8a6a3a', roughness: 0.8 }),
   );
-  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 12), new THREE.MeshStandardMaterial({ color: '#4f8a1e', roughness: 0.55 }));
-  leaf.scale.set(1.35, 0.22, 0.75);
-  leaf.position.set(0.46, 1.17, 0.12);
-  leaf.rotation.set(0.5, 0, 0.35);
-  group.add(berry, stem, leaf);
+  group.add(berry, stem);
   return group;
 }
 
@@ -507,7 +503,7 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
     secondHand.rotation.z = (-s * Math.PI) / 30;
 
     const left = TARGET_DATE.getTime() - now;
-    const drop = clamp01((-T_CARILLON_START - left) / (T_QUARTERS_START - T_CARILLON_START));
+    const drop = clamp01((-T_CARILLON_START - left) / (T_BALL_DOWN - T_CARILLON_START));
     ball.position.y = BALL_TOP + (BALL_BOTTOM - BALL_TOP) * drop;
     halo.position.copy(ball.position);
     halo.scale.setScalar(drop > 0 && drop < 1 ? 2.5 + Math.sin(clock * 6) * 0.2 : 1.7);

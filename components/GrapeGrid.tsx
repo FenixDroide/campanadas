@@ -19,7 +19,6 @@ const BADGE: Record<GrapeResult, { glyph: string; cls: string; label: string }> 
 const FlatGrape: React.FC = () => (
   <svg viewBox="0 0 48 52" className="h-full w-full" aria-hidden="true">
     <path d="M24 9 Q25 3 31 1" stroke="#5a4a2a" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-    <path d="M27 5 Q35 2 38 7 Q31 9 27 5 Z" fill="#4b7a1c" />
     <ellipse cx="24" cy="30" rx="17" ry="21" fill="#a3cc45" />
     <ellipse cx="24" cy="30" rx="17" ry="21" fill="url(#sombraUva)" />
     <ellipse cx="17" cy="22" rx="6" ry="4" fill="#fff" opacity="0.55" transform="rotate(-30 17 22)" />
