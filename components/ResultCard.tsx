@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { useShare } from '../hooks/useShare';
 import { GrapeResult } from '../types';
 
 interface ResultCardProps {
@@ -10,7 +11,8 @@ interface ResultCardProps {
   isRehearsal: boolean;
   /** Ensayo dejado a medias: sólo invita a compartir, sin puntuación */
   isInvite?: boolean;
-  onRetry: () => void;
+  /** Sin él no se ofrece volver a ensayar */
+  onRetry?: () => void;
   /** En un ensayo, además vuelve a la cuenta atrás real */
   onClose: () => void;
 }
@@ -36,13 +38,13 @@ export function buildShareText(year: number, chimeResults: ResultCardProps['chim
   return `${head}\n🍇 ${score}/12 uvas a tiempo\n${row.slice(0, 6).join('')}\n${row.slice(6).join('')}\n¿Te atreves? ${SITE}`;
 }
 
+export const buildInviteText = (year: number) =>
+  `🔔 Campanadas ${year}\n🍇 Esta Nochevieja recibe el año con las uvas virtuales, te traerán la suerte.\n${SITE}`;
+
 const ResultCard: React.FC<ResultCardProps> = ({ year, chimeResults, extraTaps, isRehearsal, isInvite = false, onRetry, onClose }) => {
-  const [copied, setCopied] = useState(false);
   const score = Object.keys(chimeResults).length;
   const perfect = Object.values(chimeResults).filter((r) => r === 'perfect').length;
-  const text = isInvite
-    ? `🔔 Campanadas ${year}\n🍇 Esta Nochevieja recibe el año con las uvas virtuales, te traerán la suerte.\n${SITE}`
-    : buildShareText(year, chimeResults, isRehearsal);
+  const { share, copied } = useShare(isInvite ? buildInviteText(year) : buildShareText(year, chimeResults, isRehearsal));
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -54,24 +56,6 @@ const ResultCard: React.FC<ResultCardProps> = ({ year, chimeResults, extraTaps, 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-
-  const share = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ text });
-        return;
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return; // ha cancelado
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      /* sin permiso para copiar */
-    }
-  };
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-noche/30 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
@@ -119,7 +103,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ year, chimeResults, extraTaps, 
             className="rounded-full bg-tinta px-4 py-3.5 text-base font-extrabold text-piedra transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oro">
             {copied ? 'Copiado, pégalo en el grupo' : 'Compartir con tus seres queridos'}
           </button>
-          {isRehearsal && (
+          {isRehearsal && onRetry && (
             <button onClick={onRetry}
               className="rounded-full px-5 py-3 text-lg font-bold text-tinta/80 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-tinta">
               Volver a ensayar

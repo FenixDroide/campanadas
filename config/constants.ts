@@ -43,7 +43,8 @@ export const MESSAGE_AUTO_CLOSE_MS = 2200;
 
 // ENSAYO
 export const REHEARSAL_LEAD_MS = 29500; // empieza justo antes de que baje la bola
-export const REHEARSAL_CUTOFF_MS = 40000; // a esta distancia de la medianoche real se acaban los ensayos
+export const REHEARSAL_CLOSE_MS = 10 * 60 * 1000; // desde aquí no se empiezan ensayos: solo se puede compartir
+export const REHEARSAL_CUTOFF_MS = 40000; // y a esta distancia se corta el que siga en marcha
 
 // La pantalla no se apaga desde 10 minutos antes hasta 10 después
 export const WAKE_LOCK_WINDOW_MS = 10 * 60 * 1000;

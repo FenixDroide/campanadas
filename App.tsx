@@ -7,11 +7,12 @@ import GrapeGrid from './components/GrapeGrid';
 import CheekyFace from './components/CheekyFace';
 import FlyingGrape from './components/FlyingGrape';
 import MessageOverlay from './components/MessageOverlay';
-import ResultCard from './components/ResultCard';
+import ResultCard, { buildInviteText } from './components/ResultCard';
 import { useCampanadasTimer } from './hooks/useCampanadasTimer';
 import { useAudioController } from './hooks/useAudioController';
 import { useFireworks } from './hooks/useFireworks';
 import { useWakeLock } from './hooks/useWakeLock';
+import { useShare } from './hooks/useShare';
 import {
   TARGET_DATE,
   NEW_YEAR,
@@ -23,6 +24,7 @@ import {
   CHOKE_RELIEF_MS,
   PERFECT_WINDOW_MS,
   REHEARSAL_LEAD_MS,
+  REHEARSAL_CLOSE_MS,
   REHEARSAL_CUTOFF_MS,
   WAKE_LOCK_WINDOW_MS,
   RESULT_DELAY_MS,
@@ -34,6 +36,12 @@ import {
 import audioService from './services/audioService';
 
 declare const __APP_VERSION__: string;
+
+/** Con las campanadas de verdad cerca (o sonando) ya no se ensaya; cuenta la hora real, no la del ensayo */
+const rehearsalsOpen = () => {
+  const left = TARGET_DATE.getTime() - Date.now();
+  return left > REHEARSAL_CLOSE_MS || left <= -T_CELEBRATION_START;
+};
 
 const YEAR = NEW_YEAR;
 document.title = `Campanadas ${YEAR} · Cómete las 12 uvas`;
@@ -122,6 +130,7 @@ const App: React.FC = () => {
   }, [phase, resetGame]);
 
   const startRehearsal = useCallback(() => {
+    if (!rehearsalsOpen()) return;
     audioService.init();
     resetGame();
     setShowInvite(false);
@@ -200,6 +209,7 @@ const App: React.FC = () => {
     }
   }, [offsetTime, phase, grapeStatus]);
 
+  const invite = useShare(buildInviteText(YEAR));
   const closeMessage = useCallback(() => setMessage(''), []);
   const removeGrape = useCallback((id: number) => setFlyingGrapes((p) => p.filter((g) => g.id !== id)), []);
 
@@ -222,7 +232,8 @@ const App: React.FC = () => {
   // Si la uva iluminada sigue ahí, no se dice «espera»
   const mustWait = !canEat && chimeCount < 12 && eatenCount < 12 && !!grapeStatus[chimeCount];
   const { days, hms } = splitCountdown(timeDiff);
-  const canRehearse = !isRehearsal && phase === AppPhase.COUNTDOWN && timeDiff > REHEARSAL_CUTOFF_MS;
+  const canRehearse = rehearsalsOpen();
+  const showButton = !isRehearsal && phase === AppPhase.COUNTDOWN && timeDiff > REHEARSAL_CUTOFF_MS;
 
   let title: React.ReactNode;
   let subtitle: React.ReactNode;
@@ -317,15 +328,15 @@ const App: React.FC = () => {
         </div>
 
         <footer className="zona-pie flex flex-col items-center justify-end gap-2">
-          {canRehearse && (
+          {showButton && (
             <button
-              onClick={startRehearsal}
+              onClick={canRehearse ? startRehearsal : invite.share}
               className="rounded-full bg-oro px-8 py-3 text-lg font-extrabold text-tinta shadow-[0_8px_30px_rgba(242,182,50,0.35)] transition hover:bg-oro-claro active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-oro-claro"
             >
-              Ensayar y Compartir
+              {canRehearse ? 'Ensayar y Compartir' : invite.copied ? 'Copiado, pégalo en el grupo' : 'Compartir'}
             </button>
           )}
-          {!canRehearse && !soundReady && phase < AppPhase.CELEBRATION && (
+          {!showButton && !soundReady && phase < AppPhase.CELEBRATION && (
             <p className="rounded-full bg-oro px-5 py-2.5 font-extrabold text-tinta">Toca para activar el sonido</p>
           )}
           <p className="text-xs text-piedra/50">v{__APP_VERSION__}</p>
@@ -333,7 +344,7 @@ const App: React.FC = () => {
       </div>
 
       {showInvite && !showResult && (
-        <ResultCard year={YEAR} chimeResults={{}} extraTaps={0} isRehearsal isInvite onRetry={startRehearsal} onClose={() => setShowInvite(false)} />
+        <ResultCard year={YEAR} chimeResults={{}} extraTaps={0} isRehearsal isInvite onRetry={canRehearse ? startRehearsal : undefined} onClose={() => setShowInvite(false)} />
       )}
 
       {showResult && (
@@ -342,7 +353,7 @@ const App: React.FC = () => {
           chimeResults={chimeResults}
           extraTaps={Object.values(grapeStatus).filter((s) => s === 'miss').length}
           isRehearsal={isRehearsal}
-          onRetry={startRehearsal}
+          onRetry={canRehearse ? startRehearsal : undefined}
           onClose={isRehearsal ? endRehearsal : () => setShowResult(false)}
         />
       )}
