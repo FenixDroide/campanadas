@@ -2,8 +2,8 @@ import React from 'react';
 import { GrapeResult } from '../types';
 
 interface GrapeGridProps {
-  /** Suena una campanada y aún no se ha comido su uva */
-  canEat: boolean;
+  /** Uva que toca: la de la campanada que suena, se hayan comido las que se hayan comido. 0 si no suena ninguna */
+  current: number;
   grapeStatus: Record<number, GrapeResult>;
   /** Uva renderizada en 3D; null en la versión plana */
   image: string | null;
@@ -25,10 +25,8 @@ const FlatGrape: React.FC = () => (
   </svg>
 );
 
-const GrapeGrid: React.FC<GrapeGridProps> = ({ canEat, grapeStatus, image, onEat }) => {
+const GrapeGrid: React.FC<GrapeGridProps> = ({ current, grapeStatus, image, onEat }) => {
   const eatenCount = Object.keys(grapeStatus).length;
-  // La siguiente se ilumina como guía, pero se puede tocar cualquiera
-  const suggested = canEat ? [...Array(12)].map((_, i) => i + 1).find((n) => !grapeStatus[n]) : undefined;
 
   return (
     <div className="mx-auto w-full max-w-md">
@@ -54,8 +52,9 @@ const GrapeGrid: React.FC<GrapeGridProps> = ({ canEat, grapeStatus, image, onEat
                 aria-label={status ? `Uva ${n}, ${BADGE[status].label}` : `Comer uva ${n}`}
                 className="relative flex h-15 w-full touch-manipulation items-center justify-center rounded-2xl transition-transform focus-visible:outline-2 focus-visible:outline-oro active:scale-90"
               >
-                {n === suggested && <span aria-hidden="true" className="uva-luz absolute inset-0 -m-3" />}
-                <span className={`relative h-14 w-13 transition-all duration-300 ${status ? 'scale-75 opacity-20' : n === suggested ? 'uva-objetivo' : ''}`}>
+                {/* Es solo una guía: se puede tocar cualquiera */}
+                {n === current && <span aria-hidden="true" className="uva-luz absolute inset-0 -m-3" />}
+                <span className={`relative h-14 w-13 transition-all duration-300 ${status ? 'scale-75 opacity-20' : n === current ? 'uva-objetivo' : ''}`}>
                   {image ? <img src={image} alt="" draggable={false} className="h-full w-full object-contain" /> : <FlatGrape />}
                   <span aria-hidden="true" className="absolute inset-x-0 top-[59%] -translate-y-1/2 text-center text-base font-black text-[#1f3505]">{n}</span>
                 </span>

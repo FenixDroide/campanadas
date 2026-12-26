@@ -129,7 +129,7 @@ const App: React.FC = () => {
     return () => clearInterval(id);
   }, [isRehearsal, endRehearsal]);
 
-  /** Come una uva. Sin número (al tocar el reloj) se come la siguiente. */
+  /** Come una uva. Sin número (al tocar el reloj) se come la iluminada o, si ya no está, la primera que quede. */
   const eat = useCallback((wanted?: number) => {
     const since = Date.now() + offsetTime - TARGET_DATE.getTime();
     const chime = Math.floor(since / CHIME_INTERVAL) + 1;
@@ -141,7 +141,7 @@ const App: React.FC = () => {
     // Puntúa una uva por campanada; las demás se pueden comer igual, pero van a destiempo
     const early = eatenChimesRef.current.has(chime);
     if (early && !wanted) return; // al tocar el reloj no se comen uvas de más sin querer
-    const n = wanted ?? [...Array(12)].map((_, i) => i + 1).find((i) => !grapeStatus[i]);
+    const n = wanted ?? [chime, ...Array.from({ length: 12 }, (_, i) => i + 1)].find((i) => !grapeStatus[i]);
     if (!n || grapeStatus[n]) return;
 
     let result: GrapeResult = 'miss';
@@ -186,6 +186,8 @@ const App: React.FC = () => {
   // Va más rápido que las campanadas: la cara suda hasta que lo alcanzan
   const isRushing = isChimes && eatenCount > chimeCount;
   const canEat = isChimes && chimeCount > 0 && eatenCount < 12 && !chimeResults[chimeCount];
+  // Si la uva iluminada sigue ahí, no se dice «espera»
+  const mustWait = !canEat && chimeCount < 12 && eatenCount < 12 && !!grapeStatus[chimeCount];
   const { days, hms } = splitCountdown(timeDiff);
   const canRehearse = !isRehearsal && phase === AppPhase.COUNTDOWN && timeDiff > REHEARSAL_CUTOFF_MS;
 
@@ -210,7 +212,7 @@ const App: React.FC = () => {
       break;
     case AppPhase.CHIMES:
       title = canEat ? '¡Come una uva!' : eatenCount === 12 ? '¡Todas dentro!' : '¡Bien!';
-      subtitle = <>{!canEat && eatenCount < 12 && 'Espera a la siguiente. '}Campanada <b className="tabular-nums">{chimeCount}</b> de 12</>;
+      subtitle = <>{mustWait && 'Espera a la siguiente. '}Campanada <b className="tabular-nums">{chimeCount}</b> de 12</>;
       break;
     case AppPhase.CELEBRATION:
       title = `¡Feliz ${YEAR}!`;
@@ -252,7 +254,7 @@ const App: React.FC = () => {
           )}
         </header>
 
-        {/* Tocar el reloj también vale: se come la siguiente uva */}
+        {/* Tocar el reloj también vale: se come la uva iluminada */}
         <div ref={stageRef} className="zona-torre min-h-0" onClick={isChimes ? () => eat() : undefined}>
           {!grapeImage && (
             <div className="mx-auto h-full max-w-full" style={{ aspectRatio: '240 / 330' }}>
@@ -276,7 +278,7 @@ const App: React.FC = () => {
         </div>
 
         <div className={`zona-uvas transition-opacity duration-700 ${phase >= AppPhase.GAP ? 'opacity-100' : 'opacity-60'}`}>
-          <GrapeGrid canEat={canEat} grapeStatus={grapeStatus} image={grapeImage} onEat={eat} />
+          <GrapeGrid current={isChimes ? chimeCount : 0} grapeStatus={grapeStatus} image={grapeImage} onEat={eat} />
         </div>
 
         <footer className="zona-pie flex flex-col items-center justify-end gap-2">
