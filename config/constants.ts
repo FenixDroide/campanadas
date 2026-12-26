@@ -1,5 +1,13 @@
 // TIME CONFIGURATION
-export const TARGET_DATE = new Date(2027, 0, 1, 0, 0, 0);
+const isNewYearsDay = (d: Date) => d.getMonth() === 0 && d.getDate() === 1;
+/** El año que empieza en la próxima Nochevieja. Durante el 1 de enero sigue siendo el que acaba de empezar. */
+const startingYear = (d: Date) => (isNewYearsDay(d) ? d.getFullYear() : d.getFullYear() + 1);
+
+// Medianoche del próximo 1 de enero, según el reloj del dispositivo.
+// Para probar se puede poner otra fecha: new Date(2026, 11, 26, 13, 30, 0)
+export const TARGET_DATE = new Date(startingYear(new Date()), 0, 1, 0, 0, 0);
+/** Año que se felicita; correcto también con una fecha de prueba de diciembre */
+export const NEW_YEAR = startingYear(TARGET_DATE);
 export const CHIME_INTERVAL = 3500; // 3.5 seconds per chime
 
 // Time thresholds (relative to target time 0, in milliseconds)

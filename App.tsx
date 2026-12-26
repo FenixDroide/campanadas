@@ -14,6 +14,7 @@ import { useFireworks } from './hooks/useFireworks';
 import { useWakeLock } from './hooks/useWakeLock';
 import {
   TARGET_DATE,
+  NEW_YEAR,
   CHIME_INTERVAL,
   MOUTH_OPEN_DURATION,
   PERFECT_WINDOW_MS,
@@ -30,7 +31,8 @@ import audioService from './services/audioService';
 
 declare const __APP_VERSION__: string;
 
-const YEAR = TARGET_DATE.getFullYear();
+const YEAR = NEW_YEAR;
+document.title = `Campanadas ${YEAR} · Cómete las 12 uvas`;
 
 const pad = (n: number) => n.toString().padStart(2, '0');
 
