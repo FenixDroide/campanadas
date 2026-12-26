@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { TARGET_DATE, T_CARILLON_START, T_BALL_DOWN, T_QUARTERS_START, QUARTER_INTERVAL } from '../config/constants';
+import { TARGET_DATE, T_CARILLON_START, T_BALL_DOWN, T_ZOOM_END, T_QUARTERS_START, QUARTER_INTERVAL } from '../config/constants';
 
 /**
  * La Puerta del Sol en 3D. Es sólo decorado: las horas, el sonido y la puntuación
@@ -19,8 +19,6 @@ export interface SceneState {
   eaten: number;
   /** Ha comido más uvas que campanadas han sonado: gota de sudor */
   isRushing: boolean;
-  /** Cámara cerca del reloj (de los cuartos en adelante) */
-  close: boolean;
 }
 
 export interface TowerSceneHandle {
@@ -666,7 +664,7 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
 
-  let state: SceneState = { offsetTime: 0, chime: 0, showFace: false, isEating: false, isCelebrating: false, eaten: 0, isRushing: false, close: false };
+  let state: SceneState = { offsetTime: 0, chime: 0, showFace: false, isEating: false, isCelebrating: false, eaten: 0, isRushing: false };
   let zoom = 0;
   let flip = 0;
   let cheek = 1;
@@ -710,8 +708,9 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
     halo.position.copy(ball.position);
     halo.scale.setScalar(drop > 0 && drop < 1 ? 2.2 + Math.sin(clock * 6) * 0.2 : 1.4);
 
-    zoom = approach(zoom, state.close ? 1 : 0, 1.6, dt);
-    flip = approach(flip, state.showFace ? 1 : 0, 6, dt);
+    // Se acerca con la hora exacta; al volver atrás (salir de un ensayo) se aleja en segundo y medio
+    zoom = Math.max(clamp01((-T_BALL_DOWN - left) / (T_ZOOM_END - T_BALL_DOWN)), zoom - dt / 1.5);
+    flip = approach(flip, state.showFace ? 1 : 0, state.showFace ? 10 : 6, dt);
     coin.rotation.y = flip * Math.PI;
     coin.position.z = DIAL_Z + Math.sin(clamp01(flip) * Math.PI) * 1.2;
 

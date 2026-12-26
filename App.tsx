@@ -17,6 +17,7 @@ import {
   NEW_YEAR,
   CHIME_INTERVAL,
   MOUTH_OPEN_DURATION,
+  FACE_DURATION,
   PERFECT_WINDOW_MS,
   REHEARSAL_LEAD_MS,
   REHEARSAL_CUTOFF_MS,
@@ -50,6 +51,7 @@ const App: React.FC = () => {
   const [isRehearsal, setIsRehearsal] = useState(false);
   const [soundReady, setSoundReady] = useState(false);
   const [isMouthOpen, setIsMouthOpen] = useState(false);
+  const [justAte, setJustAte] = useState(false);
   const [flyingGrapes, setFlyingGrapes] = useState<FlyingGrapeState[]>([]);
   const [message, setMessage] = useState('');
   const [grapeStatus, setGrapeStatus] = useState<Record<number, GrapeResult>>({});
@@ -60,6 +62,7 @@ const App: React.FC = () => {
   const [grapeImage, setGrapeImage] = useState<string | null>(null);
 
   const mouthTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const faceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mouthRef = useRef<SVGGElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<TowerSceneHandle | null>(null);
@@ -82,6 +85,7 @@ const App: React.FC = () => {
     setGrapeStatus({});
     setChimeResults({});
     setShowResult(false);
+    setJustAte(false);
   }, []);
 
   useEffect(() => {
@@ -157,6 +161,9 @@ const App: React.FC = () => {
     setIsMouthOpen(true);
     if (mouthTimeoutRef.current) clearTimeout(mouthTimeoutRef.current);
     mouthTimeoutRef.current = setTimeout(() => setIsMouthOpen(false), MOUTH_OPEN_DURATION);
+    setJustAte(true);
+    if (faceTimeoutRef.current) clearTimeout(faceTimeoutRef.current);
+    faceTimeoutRef.current = setTimeout(() => setJustAte(false), FACE_DURATION);
 
     const g = document.querySelector(`[data-grape-id="${n}"]`)?.getBoundingClientRect();
     const flat = mouthRef.current?.getBoundingClientRect();
@@ -181,7 +188,7 @@ const App: React.FC = () => {
 
   const isChimes = phase === AppPhase.CHIMES;
   const isCelebrating = phase === AppPhase.CELEBRATION;
-  const showFace = isChimes || isCelebrating;
+  const showFace = (isChimes && justAte) || isCelebrating;
   const eatenCount = Object.keys(grapeStatus).length;
   // Va más rápido que las campanadas: la cara suda hasta que lo alcanzan
   const isRushing = isChimes && eatenCount > chimeCount;
@@ -234,7 +241,6 @@ const App: React.FC = () => {
         isCelebrating={isCelebrating}
         eaten={eatenCount}
         isRushing={isRushing}
-        close={phase >= AppPhase.QUARTERS}
       />
 
       {flyingGrapes.map((g) => (

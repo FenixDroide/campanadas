@@ -15,12 +15,16 @@ export const CHIME_INTERVAL = 3500; // 3.5 seconds per chime
 export const T_CARILLON_START = -28000;
 export const T_BALL_DOWN = -21000;
 export const T_QUARTERS_START = -18000;
+// La cámara se acerca cuando calla el carrillón y ya está quieta en el primer cuarto
+export const T_ZOOM_END = T_QUARTERS_START - 300;
 export const QUARTER_INTERVAL = 4000;
 export const T_GAP_START = -3000;
 export const T_CELEBRATION_START = 12 * CHIME_INTERVAL - (CHIME_INTERVAL / 2); // Start of celebration phase
 
 // MOUTH ANIMATION
 export const MOUTH_OPEN_DURATION = 1000; // ms
+// En las campanadas se ve el reloj; la cara sale al comer una uva y se va este rato después de la última
+export const FACE_DURATION = 1800; // ms
 
 // FIREWORKS CONFIGURATION
 export const FIREWORKS_DURATION = 15 * 1000; // 15 seconds

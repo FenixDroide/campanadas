@@ -176,7 +176,7 @@ const Tower: React.FC<TowerProps> = ({
 
       {/* La cara, encajada sobre la esfera */}
       <div
-        className={`absolute transition-all duration-500 ${overlayVisible ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'}`}
+        className={`absolute transition-all duration-300 ${overlayVisible ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'}`}
         style={dialBox(8)}
       >
         {overlay}
