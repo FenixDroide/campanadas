@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { FaceEntrance } from '../types';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { TARGET_DATE, T_CARILLON_START, T_BALL_DOWN, T_ZOOM_END, T_QUARTERS_START, QUARTER_INTERVAL } from '../config/constants';
 
@@ -13,6 +14,10 @@ export interface SceneState {
   /** Número de campanada (0 si no suena ninguna) */
   chime: number;
   showFace: boolean;
+  /** Lado por el que entra girando la cara */
+  entrance: FaceEntrance;
+  /** 0 a 1: lo morada que está por comer demasiado rápido */
+  choking: number;
   isEating: boolean;
   isCelebrating: boolean;
   /** Uvas comidas: hinchan los mofletes */
@@ -44,6 +49,13 @@ const FOV = 30;
 const SHOTS = {
   wide: { y: 1.95, h: 9.1, w: 4.9, camX: 2.2, camY: -1.3 },
   close: { y: 1.2, h: 6.5, w: 4.3, camX: 0.35, camY: -0.3 },
+};
+
+// Giro de la esfera (en vueltas de 180º) y lado hacia el que se asoma mientras gira
+const ENTRANCES: Record<FaceEntrance, { turnX: number; turnY: number; x: number; y: number }> = {
+  abajo: { turnX: -1, turnY: 0, x: 0, y: -1 },
+  izquierda: { turnX: 0, turnY: 1, x: -1, y: 0 },
+  derecha: { turnX: 0, turnY: -1, x: 1, y: 0 },
 };
 
 const clamp01 = (n: number) => Math.min(Math.max(n, 0), 1);
@@ -529,6 +541,8 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
   face.rotation.y = Math.PI;
   face.position.z = -0.06;
   coin.add(face);
+  const [SKIN, SKIN_PURPLE, GLOW, GLOW_PURPLE, BLUSH, BLUSH_PURPLE] =
+    ['#ffe2a0', '#8f45d6', '#c98a30', '#5a1fb0', '#ff8a70', '#c23a9c'].map((c) => new THREE.Color(c));
   const skin = new THREE.MeshStandardMaterial({ color: '#ffe2a0', roughness: 0.5, emissive: '#c98a30', emissiveIntensity: 0.12 });
   const dome = add(new THREE.SphereGeometry(DIAL_R, 64, 24, 0, Math.PI * 2, 0, Math.PI / 2), skin, 0, 0, 0, face);
   dome.rotation.x = Math.PI / 2;
@@ -664,9 +678,11 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
 
-  let state: SceneState = { offsetTime: 0, chime: 0, showFace: false, isEating: false, isCelebrating: false, eaten: 0, isRushing: false };
+  let state: SceneState = { offsetTime: 0, chime: 0, showFace: false, entrance: 'izquierda', choking: 0, isEating: false, isCelebrating: false, eaten: 0, isRushing: false };
   let zoom = 0;
   let flip = 0;
+  let entrance = ENTRANCES.izquierda;
+  let purple = 0;
   let cheek = 1;
   let mouthOpen = 0;
   let sinceChime = 99;
@@ -710,9 +726,17 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
 
     // Se acerca con la hora exacta; al volver atrás (salir de un ensayo) se aleja en segundo y medio
     zoom = Math.max(clamp01((-T_BALL_DOWN - left) / (T_ZOOM_END - T_BALL_DOWN)), zoom - dt / 1.5);
-    flip = approach(flip, state.showFace ? 1 : 0, state.showFace ? 10 : 6, dt);
-    coin.rotation.y = flip * Math.PI;
-    coin.position.z = DIAL_Z + Math.sin(clamp01(flip) * Math.PI) * 1.2;
+    // El lado sólo cambia con la cara escondida; si no, daría un salto
+    if (flip < 0.01) {
+      entrance = ENTRANCES[state.entrance];
+      // Dada la vuelta por abajo, la cara tiene que quedar igualmente derecha
+      if (entrance.turnX) face.rotation.set(Math.PI, 0, 0);
+      else face.rotation.set(0, Math.PI, 0);
+    }
+    flip = approach(flip, state.showFace ? 1 : 0, 7, dt);
+    const out = Math.sin(clamp01(flip) * Math.PI);
+    coin.rotation.set(entrance.turnX * flip * Math.PI, entrance.turnY * flip * Math.PI, 0);
+    coin.position.set(entrance.x * out * 0.45, entrance.y * out * 0.45, DIAL_Z + out * 1.2);
 
     sinceChime += dt;
     const hit = Math.exp(-sinceChime * 3);
@@ -732,6 +756,10 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
 
     const { isEating, isCelebrating } = state;
     cheek = approach(cheek, isCelebrating ? 1 : 1 + state.eaten * 0.055, 6, dt);
+    purple = approach(purple, state.choking, 5, dt);
+    skin.color.lerpColors(SKIN, SKIN_PURPLE, purple);
+    skin.emissive.lerpColors(GLOW, GLOW_PURPLE, purple);
+    blush.color.lerpColors(BLUSH, BLUSH_PURPLE, purple);
     cheeks.forEach((c) => c.scale.set(cheek, cheek, 0.45 * cheek * cheek));
     mouthOpen = approach(mouthOpen, isEating ? 1 : 0, 16, dt);
     smile.visible = !isCelebrating && mouthOpen < 0.3;
@@ -805,7 +833,8 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
       if (rect.width > 0 && rect.height > 0) focus = rect;
     },
     mouthPosition() {
-      mouthAnchor.getWorldPosition(projected).project(camera);
+      // Donde queda con la cara ya de frente, aunque ahora esté escondida o girando
+      projected.set(0, mouthAnchor.position.y, DIAL_Z + 0.06 + mouthAnchor.position.z).project(camera);
       return { x: ((projected.x + 1) / 2) * width, y: ((1 - projected.y) / 2) * height };
     },
     dispose() {

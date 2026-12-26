@@ -87,6 +87,17 @@ html, body {
 }
 .onda { animation: onda 1.4s ease-out forwards; }
 
+/* La cara entra girando desde un lado de la esfera */
+@keyframes cara {
+  from { transform: perspective(600px) translate(var(--x, 0), var(--y, 0)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); opacity: 0; }
+  30% { opacity: 1; }
+  to { transform: perspective(600px); opacity: 1; }
+}
+.cara-abajo, .cara-izquierda, .cara-derecha { animation: cara 0.45s cubic-bezier(.2, .8, .3, 1); }
+.cara-abajo { --y: 35%; --rx: -100deg; }
+.cara-izquierda { --x: -35%; --ry: -100deg; }
+.cara-derecha { --x: 35%; --ry: 100deg; }
+
 @keyframes beso {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.3); }
@@ -107,5 +118,5 @@ html, body {
 .subir { animation: subir 0.5s cubic-bezier(.2, .8, .2, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .uva-objetivo, .onda, .beso, .sudor, .subir { animation: none; }
+  .uva-objetivo, .onda, .beso, .sudor, .subir, .cara-abajo, .cara-izquierda, .cara-derecha { animation: none; }
 }

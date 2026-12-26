@@ -22,3 +22,6 @@ export interface FlyingGrapeState {
 }
 
 export type GrapeResult = 'perfect' | 'good' | 'miss';
+
+/** Por dónde entra girando la cara; se elige al azar cada vez que sale */
+export type FaceEntrance = 'abajo' | 'izquierda' | 'derecha';

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppPhase, FlyingGrapeState, GrapeResult } from './types';
+import { AppPhase, FaceEntrance, FlyingGrapeState, GrapeResult } from './types';
 import type { TowerSceneHandle } from './scene/towerScene';
 import Stage from './components/Stage';
 import Tower from './components/Tower';
@@ -18,6 +18,9 @@ import {
   CHIME_INTERVAL,
   MOUTH_OPEN_DURATION,
   FACE_DURATION,
+  CHOKE_START,
+  CHOKE_FULL,
+  CHOKE_RELIEF_MS,
   PERFECT_WINDOW_MS,
   REHEARSAL_LEAD_MS,
   REHEARSAL_CUTOFF_MS,
@@ -34,6 +37,13 @@ declare const __APP_VERSION__: string;
 
 const YEAR = NEW_YEAR;
 document.title = `Campanadas ${YEAR} · Cómete las 12 uvas`;
+
+const ENTRANCES: FaceEntrance[] = ['abajo', 'izquierda', 'derecha'];
+/** Una entrada al azar, distinta de la anterior */
+const nextEntrance = (last: FaceEntrance) => {
+  const others = ENTRANCES.filter((e) => e !== last);
+  return others[Math.floor(Math.random() * others.length)];
+};
 
 const pad = (n: number) => n.toString().padStart(2, '0');
 
@@ -52,6 +62,8 @@ const App: React.FC = () => {
   const [soundReady, setSoundReady] = useState(false);
   const [isMouthOpen, setIsMouthOpen] = useState(false);
   const [justAte, setJustAte] = useState(false);
+  const [entrance, setEntrance] = useState<FaceEntrance>('izquierda');
+  const [choke, setChoke] = useState(0);
   const [flyingGrapes, setFlyingGrapes] = useState<FlyingGrapeState[]>([]);
   const [message, setMessage] = useState('');
   const [grapeStatus, setGrapeStatus] = useState<Record<number, GrapeResult>>({});
@@ -63,6 +75,7 @@ const App: React.FC = () => {
 
   const mouthTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const faceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const faceVisibleRef = useRef(false);
   const mouthRef = useRef<SVGGElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<TowerSceneHandle | null>(null);
@@ -86,7 +99,15 @@ const App: React.FC = () => {
     setChimeResults({});
     setShowResult(false);
     setJustAte(false);
+    setChoke(0);
   }, []);
+
+  // Se le pasa poco a poco en cuanto deja de comer
+  useEffect(() => {
+    if (!choke) return;
+    const t = setTimeout(() => setChoke(choke - 1), CHOKE_RELIEF_MS);
+    return () => clearTimeout(t);
+  }, [choke, grapeStatus]);
 
   useEffect(() => {
     if (phase === AppPhase.COUNTDOWN || phase === AppPhase.CARILLON) resetGame();
@@ -161,7 +182,9 @@ const App: React.FC = () => {
     setIsMouthOpen(true);
     if (mouthTimeoutRef.current) clearTimeout(mouthTimeoutRef.current);
     mouthTimeoutRef.current = setTimeout(() => setIsMouthOpen(false), MOUTH_OPEN_DURATION);
+    if (!faceVisibleRef.current) setEntrance(nextEntrance);
     setJustAte(true);
+    setChoke((c) => Math.min(c + 1, CHOKE_FULL));
     if (faceTimeoutRef.current) clearTimeout(faceTimeoutRef.current);
     faceTimeoutRef.current = setTimeout(() => setJustAte(false), FACE_DURATION);
 
@@ -188,7 +211,10 @@ const App: React.FC = () => {
 
   const isChimes = phase === AppPhase.CHIMES;
   const isCelebrating = phase === AppPhase.CELEBRATION;
-  const showFace = (isChimes && justAte) || isCelebrating;
+  const choking = isChimes ? Math.max(0, choke - CHOKE_START) / (CHOKE_FULL - CHOKE_START) : 0;
+  // No se va hasta que recupera el color
+  const showFace = (isChimes && (justAte || choking > 0)) || isCelebrating;
+  faceVisibleRef.current = showFace;
   const eatenCount = Object.keys(grapeStatus).length;
   // Va más rápido que las campanadas: la cara suda hasta que lo alcanzan
   const isRushing = isChimes && eatenCount > chimeCount;
@@ -237,6 +263,8 @@ const App: React.FC = () => {
         offsetTime={offsetTime}
         chime={isChimes ? chimeCount : 0}
         showFace={showFace}
+        entrance={entrance}
+        choking={choking}
         isEating={isMouthOpen}
         isCelebrating={isCelebrating}
         eaten={eatenCount}
@@ -271,7 +299,8 @@ const App: React.FC = () => {
                 ballProgress={ballProgress}
                 chime={isChimes ? chimeCount : 0}
                 overlayVisible={showFace}
-                overlay={<CheekyFace grapeCount={eatenCount} isRushing={isRushing} isEating={isMouthOpen} isCelebrating={isCelebrating} mouthRef={mouthRef} />}
+                entrance={entrance}
+                overlay={<CheekyFace grapeCount={eatenCount} isRushing={isRushing} choking={choking} isEating={isMouthOpen} isCelebrating={isCelebrating} mouthRef={mouthRef} />}
               />
             </div>
           )}

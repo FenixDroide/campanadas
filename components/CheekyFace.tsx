@@ -3,6 +3,7 @@ import React from 'react';
 interface CheekyFaceProps {
   grapeCount: number;      // 0 a 12 (uvas comidas)
   isRushing: boolean;      // ha comido más uvas que campanadas han sonado
+  choking: number;         // 0 a 1: lo morada que está por comer demasiado rápido
   isEating: boolean;       // boca abierta
   isCelebrating?: boolean; // beso de Año Nuevo
   mouthRef?: React.RefObject<SVGGElement | null>;
@@ -11,7 +12,7 @@ interface CheekyFaceProps {
 const INK = '#2b2840';
 
 /** La esfera del reloj cobra vida y se come las uvas. */
-const CheekyFace: React.FC<CheekyFaceProps> = ({ grapeCount, isRushing, isEating, isCelebrating, mouthRef }) => {
+const CheekyFace: React.FC<CheekyFaceProps> = ({ grapeCount, isRushing, choking, isEating, isCelebrating, mouthRef }) => {
   const count = isCelebrating ? 0 : Math.min(Math.max(grapeCount, 0), 12);
   const cheekScale = 1 + count * 0.075;
 
@@ -49,6 +50,7 @@ const CheekyFace: React.FC<CheekyFaceProps> = ({ grapeCount, isRushing, isEating
 
       <circle cx="100" cy="100" r="96" fill="#f2b632" />
       <circle cx="100" cy="100" r="88" fill="url(#cara)" />
+      <circle cx="100" cy="100" r="88" fill="#8f45d6" className="transition-opacity duration-300" style={{ opacity: choking * 0.8 }} />
 
       {/* Mofletes que se hinchan con cada uva */}
       {[40, 160].map((x) => (

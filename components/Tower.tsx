@@ -1,4 +1,5 @@
 import React from 'react';
+import { FaceEntrance } from '../types';
 
 /**
  * Torre del reloj de la Casa de Correos (Puerta del Sol), simplificada.
@@ -18,12 +19,14 @@ interface TowerProps {
   /** Contenido que se superpone exactamente sobre la esfera (la cara) */
   overlay?: React.ReactNode;
   overlayVisible?: boolean;
+  /** Lado por el que entra girando */
+  entrance: FaceEntrance;
 }
 
 const ROMANS = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
 
 const Tower: React.FC<TowerProps> = ({
-  hours, minutes, seconds, ballProgress, chime, overlay, overlayVisible,
+  hours, minutes, seconds, ballProgress, chime, overlay, overlayVisible, entrance,
 }) => {
   const { cx, cy, r } = DIAL;
   const sDeg = (seconds / 60) * 360;
@@ -176,7 +179,7 @@ const Tower: React.FC<TowerProps> = ({
 
       {/* La cara, encajada sobre la esfera */}
       <div
-        className={`absolute transition-all duration-300 ${overlayVisible ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'}`}
+        className={`absolute transition-all duration-300 ${overlayVisible ? `cara-${entrance} scale-100 opacity-100` : 'pointer-events-none scale-90 opacity-0'}`}
         style={dialBox(8)}
       >
         {overlay}

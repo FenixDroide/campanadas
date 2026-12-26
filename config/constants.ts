@@ -26,6 +26,13 @@ export const MOUTH_OPEN_DURATION = 1000; // ms
 // En las campanadas se ve el reloj; la cara sale al comer una uva y se va este rato después de la última
 export const FACE_DURATION = 1800; // ms
 
+// ATRAGANTARSE
+// Cada uva suma uno y cada CHOKE_RELIEF_MS sin comer resta uno. A partir de CHOKE_START la cara
+// se va poniendo morada, del todo en CHOKE_FULL. Comiendo una por campanada no se llega nunca.
+export const CHOKE_START = 2;
+export const CHOKE_FULL = 5;
+export const CHOKE_RELIEF_MS = 800;
+
 // FIREWORKS CONFIGURATION
 export const FIREWORKS_DURATION = 15 * 1000; // 15 seconds
 export const FIREWORKS_COLORS = ['#f2b632', '#ffe08a', '#ffffff', '#a3cc45', '#c2304a'];
