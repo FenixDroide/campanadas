@@ -30,8 +30,9 @@ const Tower: React.FC<TowerProps> = ({
   const mDeg = ((minutes + seconds / 60) / 60) * 360;
   const hDeg = (((hours % 12) + minutes / 60) / 12) * 360;
 
-  const BALL_TOP = 24;
-  const BALL_BOTTOM = 92;
+  // La bola cuelga dentro del templete
+  const BALL_TOP = 86;
+  const BALL_BOTTOM = 108;
   const ballY = BALL_TOP + (BALL_BOTTOM - BALL_TOP) * Math.min(Math.max(ballProgress, 0), 1);
   const ballMoving = ballProgress > 0 && ballProgress < 1;
 
@@ -55,6 +56,15 @@ const Tower: React.FC<TowerProps> = ({
             <stop offset="0.45" stopColor="#f2b632" />
             <stop offset="1" stopColor="#a8700f" />
           </radialGradient>
+          <linearGradient id="hierro" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stopColor="#3b3d57" />
+            <stop offset="0.45" stopColor="#767a9c" />
+            <stop offset="1" stopColor="#34364e" />
+          </linearGradient>
+          <pattern id="ladrillo" width="14" height="8" patternUnits="userSpaceOnUse">
+            <rect width="14" height="8" fill="#7a2f20" />
+            <path d="M0.5 0.5h12v3h-12z M-6.5 4.5h12v3h-12z M7.5 4.5h12v3h-12z" fill="#9a412d" />
+          </pattern>
           <radialGradient id="esfera" cx="0.5" cy="0.45" r="0.6">
             <stop offset="0" stopColor="#fffdf6" />
             <stop offset="1" stopColor="#efe4c8" />
@@ -64,35 +74,56 @@ const Tower: React.FC<TowerProps> = ({
           </filter>
         </defs>
 
-        {/* Mástil */}
-        <line x1={cx} y1="10" x2={cx} y2="112" stroke="#3a3650" strokeWidth="3" />
-        <circle cx={cx} cy="9" r="3" fill="#f2b632" />
-
-        {/* Templete de hierro */}
-        <g stroke="#3a3650" strokeWidth="2.5" fill="none" strokeLinecap="round">
-          <path d="M84 132 Q84 100 120 96 Q156 100 156 132" />
-          <path d="M98 132 Q98 108 120 104 Q142 108 142 132" opacity="0.7" />
-          <line x1="84" y1="132" x2="84" y2="140" />
-          <line x1="156" y1="132" x2="156" y2="140" />
-          <line x1="102" y1="118" x2="102" y2="140" />
-          <line x1="138" y1="118" x2="138" y2="140" />
+        {/* Veleta y cúpula */}
+        <g stroke="#6a6d8e" fill="none" strokeWidth="1.5" strokeLinecap="round">
+          <path d="M120 6 V34 M113 13 H127" />
+          <ellipse cx="120" cy="24" rx="8" ry="2.5" />
         </g>
-        <rect x="76" y="138" width="88" height="5" rx="1.5" fill="#3a3650" />
+        <circle cx="120" cy="33" r="3.5" fill="#6a6d8e" />
+        <path d="M83 70 C83 48 98 36 120 36 C142 36 157 48 157 70 Z" fill="url(#hierro)" />
+        <path d="M106 70 C107 52 112 40 120 36 C128 40 133 52 134 70 M83 70 C83 48 98 36 120 36 C142 36 157 48 157 70" stroke="#2f314a" strokeWidth="1.5" fill="none" />
+        <path d="M78 70 H162 L158 77 H82 Z" fill="#4b4d68" />
 
-        {/* La bola */}
-        <circle cx={cx} cy={ballY} r="20" fill="#f2b632" opacity={ballMoving ? 0.55 : 0.3} filter="url(#halo)" />
-        <circle cx={cx} cy={ballY} r="11" fill="url(#oro)" stroke="#a8700f" strokeWidth="1" />
+        {/* Templete: columnas del fondo, bola y columnas de delante */}
+        <rect x="84" y="77" width="72" height="52" fill="#ffb950" opacity="0.1" />
+        <g fill="#34364e">
+          <rect x="99" y="77" width="3" height="52" />
+          <rect x="138" y="77" width="3" height="52" />
+        </g>
+        <circle cx={cx} cy={ballY} r="16" fill="#f2b632" opacity={ballMoving ? 0.55 : 0.3} filter="url(#halo)" />
+        <circle cx={cx} cy={ballY} r="8" fill="url(#oro)" stroke="#a8700f" strokeWidth="0.8" />
+        <g fill="#5d6080">
+          <rect x="83" y="77" width="4" height="58" />
+          <rect x="106" y="77" width="4" height="58" />
+          <rect x="130" y="77" width="4" height="58" />
+          <rect x="153" y="77" width="4" height="58" />
+        </g>
+        <path d="M85 116 H108 M132 116 H155" stroke="#5d6080" strokeWidth="1.5" />
 
-        {/* Cuerpo de piedra */}
+        {/* Campanas en las esquinas */}
+        {[[60, 0.85], [180, 1.05]].map(([x, k]) => (
+          <g key={x} transform={`translate(${x} 136) scale(${k})`}>
+            <path d="M-13 2 V-33 M13 2 V-33 M-16 -28 H16" stroke="#5d6080" strokeWidth="2" strokeLinecap="round" />
+            <path d="M-4 -27 H4 C7 -20 6 -12 11 -5 H-11 C-6 -12 -7 -20 -4 -27 Z" fill="#8a7a5c" stroke="#4a4030" strokeWidth="0.8" />
+            <circle cy="-4" r="2.2" fill="#2b2840" />
+          </g>
+        ))}
+
+        {/* Torre de piedra con paño de ladrillo y frontón */}
+        <path d="M78 138 L120 118 L162 138 Z" fill="#e9dfc8" />
+        <path d="M96 135.5 L120 124 L144 135.5 Z" fill="url(#ladrillo)" />
         <g mask="url(#fundir)">
-          <path d="M44 330 V160 Q44 150 54 150 H186 Q196 150 196 160 V330 Z" fill="url(#piedra)" />
-          <rect x="36" y="143" width="168" height="10" rx="2" fill="#e4d8bd" />
-          <rect x="44" y="160" width="10" height="170" fill="#9e3b2a" opacity="0.85" />
-          <rect x="186" y="160" width="10" height="170" fill="#9e3b2a" opacity="0.85" />
+          <rect x="30" y="150" width="180" height="180" fill="url(#piedra)" />
+          {[...Array(9)].map((_, i) => (
+            <path key={i} d={`M30 ${168 + i * 18} H44 M196 ${168 + i * 18} H210`} stroke="#a89672" strokeWidth="1.2" />
+          ))}
+          <rect x="44" y="153" width="152" height="158" fill="url(#ladrillo)" />
         </g>
+        <rect x="18" y="138" width="204" height="6" rx="1" fill="#f3ead6" />
+        <rect x="25" y="144" width="190" height="7" fill="#d9ccb0" />
 
         {/* Esfera */}
-        <circle cx={cx} cy={cy} r={r + 8} fill="url(#oro)" />
+        <circle cx={cx} cy={cy} r={r + 8} fill="#4b4d68" />
         <circle cx={cx} cy={cy} r={r + 2} fill="#2b2840" />
         <circle cx={cx} cy={cy} r={r} fill="url(#esfera)" />
 
