@@ -211,7 +211,7 @@ const App: React.FC = () => {
 
   const isChimes = phase === AppPhase.CHIMES;
   const isCelebrating = phase === AppPhase.CELEBRATION;
-  const choking = isChimes ? Math.max(0, choke - CHOKE_START) / (CHOKE_FULL - CHOKE_START) : 0;
+  const choking = isChimes ? (Math.max(0, choke - CHOKE_START) / (CHOKE_FULL - CHOKE_START)) ** 0.7 : 0; // se nota desde el principio
   // No se va hasta que recupera el color
   const showFace = (isChimes && (justAte || choking > 0)) || isCelebrating;
   faceVisibleRef.current = showFace;

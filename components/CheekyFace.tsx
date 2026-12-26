@@ -50,7 +50,7 @@ const CheekyFace: React.FC<CheekyFaceProps> = ({ grapeCount, isRushing, choking,
 
       <circle cx="100" cy="100" r="96" fill="#f2b632" />
       <circle cx="100" cy="100" r="88" fill="url(#cara)" />
-      <circle cx="100" cy="100" r="88" fill="#8f45d6" className="transition-opacity duration-300" style={{ opacity: choking * 0.8 }} />
+      <circle cx="100" cy="100" r="88" fill="#7a2bc8" className="transition-opacity duration-300" style={{ opacity: choking * 0.92 }} />
 
       {/* Mofletes que se hinchan con cada uva */}
       {[40, 160].map((x) => (

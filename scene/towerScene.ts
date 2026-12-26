@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { FaceEntrance } from '../types';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { TARGET_DATE, T_CARILLON_START, T_BALL_DOWN, T_ZOOM_END, T_QUARTERS_START, QUARTER_INTERVAL } from '../config/constants';
+import { TARGET_DATE, T_CARILLON_START, T_BALL_DOWN, T_ZOOM_START, T_ZOOM_END, T_QUARTERS_START, QUARTER_INTERVAL } from '../config/constants';
 
 /**
  * La Puerta del Sol en 3D. Es sólo decorado: las horas, el sonido y la puntuación
@@ -542,7 +542,7 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
   face.position.z = -0.06;
   coin.add(face);
   const [SKIN, SKIN_PURPLE, GLOW, GLOW_PURPLE, BLUSH, BLUSH_PURPLE] =
-    ['#ffe2a0', '#8f45d6', '#c98a30', '#5a1fb0', '#ff8a70', '#c23a9c'].map((c) => new THREE.Color(c));
+    ['#ffe2a0', '#6a1cc4', '#c98a30', '#4a10b0', '#ff8a70', '#a82490'].map((c) => new THREE.Color(c));
   const skin = new THREE.MeshStandardMaterial({ color: '#ffe2a0', roughness: 0.5, emissive: '#c98a30', emissiveIntensity: 0.12 });
   const dome = add(new THREE.SphereGeometry(DIAL_R, 64, 24, 0, Math.PI * 2, 0, Math.PI / 2), skin, 0, 0, 0, face);
   dome.rotation.x = Math.PI / 2;
@@ -725,7 +725,7 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
     halo.scale.setScalar(drop > 0 && drop < 1 ? 2.2 + Math.sin(clock * 6) * 0.2 : 1.4);
 
     // Se acerca con la hora exacta; al volver atrás (salir de un ensayo) se aleja en segundo y medio
-    zoom = Math.max(clamp01((-T_BALL_DOWN - left) / (T_ZOOM_END - T_BALL_DOWN)), zoom - dt / 1.5);
+    zoom = Math.max(clamp01((-T_ZOOM_START - left) / (T_ZOOM_END - T_ZOOM_START)), zoom - dt / 1.5);
     // El lado sólo cambia con la cara escondida; si no, daría un salto
     if (flip < 0.01) {
       entrance = ENTRANCES[state.entrance];
@@ -757,9 +757,10 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
     const { isEating, isCelebrating } = state;
     cheek = approach(cheek, isCelebrating ? 1 : 1 + state.eaten * 0.055, 6, dt);
     purple = approach(purple, state.choking, 5, dt);
-    skin.color.lerpColors(SKIN, SKIN_PURPLE, purple);
-    skin.emissive.lerpColors(GLOW, GLOW_PURPLE, purple);
-    blush.color.lerpColors(BLUSH, BLUSH_PURPLE, purple);
+    const tint = purple ** 0.6; // los tonos intermedios salen muy pálidos con la luz de la escena
+    skin.color.lerpColors(SKIN, SKIN_PURPLE, tint);
+    skin.emissive.lerpColors(GLOW, GLOW_PURPLE, tint);
+    blush.color.lerpColors(BLUSH, BLUSH_PURPLE, tint);
     cheeks.forEach((c) => c.scale.set(cheek, cheek, 0.45 * cheek * cheek));
     mouthOpen = approach(mouthOpen, isEating ? 1 : 0, 16, dt);
     smile.visible = !isCelebrating && mouthOpen < 0.3;
