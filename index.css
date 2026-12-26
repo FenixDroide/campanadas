@@ -45,14 +45,20 @@ html, body {
     radial-gradient(1px 1px at 93% 52%, #fff5 50%, transparent 51%);
 }
 
-/* La uva actual "late" con cada campanada */
+/* La uva actual se ilumina de golpe con su campanada y se va apagando hasta la siguiente (la duración llega en --luz) */
 @keyframes latido {
-  0% { transform: scale(1.18); }
-  35% { transform: scale(1.04); }
-  100% { transform: scale(1.1); }
+  from { transform: scale(1.18); }
+  to { transform: scale(1); }
 }
-.uva-objetivo { animation: latido 3.5s ease-out infinite; }
-.uva-luz { background: radial-gradient(closest-side, rgba(214, 255, 110, 0.75), rgba(163, 204, 69, 0.25) 60%, transparent); }
+@keyframes apagarse {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.uva-objetivo { animation: latido var(--luz) linear forwards; }
+.uva-luz {
+  background: radial-gradient(closest-side, rgba(222, 255, 125, 0.95), rgba(163, 204, 69, 0.35) 60%, transparent);
+  animation: apagarse var(--luz) linear forwards;
+}
 
 /* Oscurece la parte baja de la escena para que se lean los textos y destaquen las uvas */
 .velo {

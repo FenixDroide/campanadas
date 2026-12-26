@@ -1,5 +1,6 @@
 import React from 'react';
 import { GrapeResult } from '../types';
+import { CHIME_INTERVAL, T_CELEBRATION_START } from '../config/constants';
 
 interface GrapeGridProps {
   /** Uva que toca: la de la campanada que suena, se hayan comido las que se hayan comido. 0 si no suena ninguna */
@@ -15,6 +16,9 @@ const BADGE: Record<GrapeResult, { glyph: string; cls: string; label: string }> 
   good: { glyph: '✓', cls: 'bg-uva text-tinta', label: 'a tiempo' },
   miss: { glyph: '✕', cls: 'bg-ladrillo text-piedra', label: 'fuera de tiempo' },
 };
+
+/** Lo que dura la luz de una uva: hasta la siguiente campanada o, en la última, hasta la celebración */
+const lightMs = (n: number) => Math.min(CHIME_INTERVAL, T_CELEBRATION_START - (n - 1) * CHIME_INTERVAL);
 
 const FlatGrape: React.FC = () => (
   <svg viewBox="0 0 48 52" className="h-full w-full" aria-hidden="true">
@@ -39,7 +43,8 @@ const GrapeGrid: React.FC<GrapeGridProps> = ({ current, grapeStatus, image, onEa
         </defs>
       </svg>
 
-      <ul className="grid grid-cols-6 gap-1" aria-label={`Uvas: ${eatenCount} de 12 comidas`}>
+      <ul className="grid grid-cols-6 gap-1" aria-label={`Uvas: ${eatenCount} de 12 comidas`}
+        style={{ '--luz': `${lightMs(current)}ms` } as React.CSSProperties}>
         {[...Array(12)].map((_, i) => {
           const n = i + 1;
           const status = grapeStatus[n];
