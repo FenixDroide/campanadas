@@ -51,7 +51,7 @@ html, body {
   35% { transform: scale(1.04); }
   100% { transform: scale(1.1); }
 }
-.uva-objetivo { animation: latido 3s ease-out infinite; }
+.uva-objetivo { animation: latido 3.5s ease-out infinite; }
 .uva-luz { background: radial-gradient(closest-side, rgba(214, 255, 110, 0.75), rgba(163, 204, 69, 0.25) 60%, transparent); }
 
 /* Oscurece la parte baja de la escena para que se lean los textos y destaquen las uvas */

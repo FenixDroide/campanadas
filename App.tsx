@@ -23,6 +23,7 @@ import {
   RESULT_DELAY_MS,
   T_CARILLON_START,
   T_BALL_DOWN,
+  T_CELEBRATION_START,
   MESSAGE_AUTO_CLOSE_MS,
 } from './config/constants';
 import audioService from './services/audioService';
@@ -108,7 +109,7 @@ const App: React.FC = () => {
     if (!isRehearsal) return;
     const check = () => {
       const left = TARGET_DATE.getTime() - Date.now();
-      if (left <= REHEARSAL_CUTOFF_MS && left > -12 * CHIME_INTERVAL) endRehearsal();
+      if (left <= REHEARSAL_CUTOFF_MS && left > -T_CELEBRATION_START) endRehearsal();
     };
     const id = setInterval(check, 250);
     return () => clearInterval(id);
@@ -122,7 +123,7 @@ const App: React.FC = () => {
       setMessage(phase === AppPhase.QUARTERS ? '¡Quieto, que son los cuartos!' : 'Todavía no. Espera a la primera campanada.');
       return;
     }
-    if (chime > 12) return;
+    if (since >= T_CELEBRATION_START) return;
     // Puntúa una uva por campanada; las demás se pueden comer igual, pero van a destiempo
     const early = eatenChimesRef.current.has(chime);
     if (early && !wanted) return; // al tocar el reloj no se comen uvas de más sin querer
@@ -254,9 +255,10 @@ const App: React.FC = () => {
           )}
         </div>
 
-        <div className="zona-texto flex flex-col justify-center text-center" aria-live={phase === AppPhase.COUNTDOWN ? 'off' : 'polite'}>
+        <div className="zona-texto relative flex flex-col justify-center text-center" aria-live={phase === AppPhase.COUNTDOWN ? 'off' : 'polite'}>
           <p className={`font-display leading-tight font-bold ${canEat ? 'text-oro-claro' : 'text-piedra'} ${phase === AppPhase.COUNTDOWN && days > 0 ? 'text-[clamp(1.5rem,8vw,1.875rem)]' : 'text-[clamp(1.75rem,9vw,2.25rem)]'}`}>{title}</p>
           <p className="mt-1 min-h-7 text-lg text-piedra/85">{subtitle}</p>
+          <MessageOverlay message={message} duration={MESSAGE_AUTO_CLOSE_MS} onClose={closeMessage} />
         </div>
 
         <div className={`zona-uvas transition-opacity duration-700 ${phase >= AppPhase.GAP ? 'opacity-100' : 'opacity-60'}`}>
@@ -289,8 +291,6 @@ const App: React.FC = () => {
           onClose={isRehearsal ? endRehearsal : () => setShowResult(false)}
         />
       )}
-
-      <MessageOverlay message={message} duration={MESSAGE_AUTO_CLOSE_MS} onClose={closeMessage} />
     </div>
   );
 };

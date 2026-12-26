@@ -1,6 +1,6 @@
 // TIME CONFIGURATION
 export const TARGET_DATE = new Date(2027, 0, 1, 0, 0, 0);
-export const CHIME_INTERVAL = 3000; // 3 seconds per chime
+export const CHIME_INTERVAL = 3500; // 3.5 seconds per chime
 
 // Time thresholds (relative to target time 0, in milliseconds)
 // Como en el reloj real: la bola se suelta 28 s antes, tarda unos 7 s en bajar y luego dan los cuartos
@@ -9,7 +9,7 @@ export const T_BALL_DOWN = -21000;
 export const T_QUARTERS_START = -18000;
 export const QUARTER_INTERVAL = 4000;
 export const T_GAP_START = -3000;
-export const T_CELEBRATION_START = 12 * CHIME_INTERVAL; // Start of celebration phase
+export const T_CELEBRATION_START = 12 * CHIME_INTERVAL - (CHIME_INTERVAL / 2); // Start of celebration phase
 
 // MOUTH ANIMATION
 export const MOUTH_OPEN_DURATION = 1000; // ms

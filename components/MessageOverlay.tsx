@@ -6,7 +6,7 @@ interface MessageOverlayProps {
   onClose: () => void;
 }
 
-/** Bocadillo flotante que sale del reloj. */
+/** Aviso justo encima de las uvas, donde está mirando quien las toca. */
 const MessageOverlay: React.FC<MessageOverlayProps> = ({ message, duration = 0, onClose }) => {
   useEffect(() => {
     if (!message || duration <= 0) return;
@@ -18,18 +18,18 @@ const MessageOverlay: React.FC<MessageOverlayProps> = ({ message, duration = 0, 
 
   return (
     <div
-      className={`pointer-events-none fixed inset-x-0 top-[max(1rem,env(safe-area-inset-top))] z-50 flex justify-center px-4 transition-all duration-300
-        ${visible ? 'translate-y-0 opacity-100' : '-translate-y-4 opacity-0'}`}
+      className={`pointer-events-none absolute inset-x-0 bottom-1 z-20 flex justify-center transition-all duration-300
+        ${visible ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
       role="status"
       aria-live="assertive"
     >
       {visible && (
         <button
           onClick={onClose}
-          className="pointer-events-auto relative max-w-sm rounded-3xl bg-piedra px-5 py-4 text-left text-lg leading-snug font-bold text-tinta shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
+          className="pointer-events-auto relative rounded-2xl bg-piedra px-4 py-2.5 text-center text-base leading-snug font-bold text-tinta shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
         >
           {message}
-          <span aria-hidden="true" className="absolute -bottom-2 left-10 h-4 w-4 rotate-45 bg-piedra" />
+          <span aria-hidden="true" className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 bg-piedra" />
         </button>
       )}
     </div>
