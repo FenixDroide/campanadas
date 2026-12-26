@@ -8,6 +8,8 @@ interface ResultCardProps {
   /** Uvas comidas a destiempo (más de una en la misma campanada) */
   extraTaps: number;
   isRehearsal: boolean;
+  /** Ensayo dejado a medias: sólo invita a compartir, sin puntuación */
+  isInvite?: boolean;
   onRetry: () => void;
   /** En un ensayo, además vuelve a la cuenta atrás real */
   onClose: () => void;
@@ -34,11 +36,13 @@ export function buildShareText(year: number, chimeResults: ResultCardProps['chim
   return `${head}\n🍇 ${score}/12 uvas a tiempo\n${row.slice(0, 6).join('')}\n${row.slice(6).join('')}\n¿Te atreves? ${SITE}`;
 }
 
-const ResultCard: React.FC<ResultCardProps> = ({ year, chimeResults, extraTaps, isRehearsal, onRetry, onClose }) => {
+const ResultCard: React.FC<ResultCardProps> = ({ year, chimeResults, extraTaps, isRehearsal, isInvite = false, onRetry, onClose }) => {
   const [copied, setCopied] = useState(false);
   const score = Object.keys(chimeResults).length;
   const perfect = Object.values(chimeResults).filter((r) => r === 'perfect').length;
-  const text = buildShareText(year, chimeResults, isRehearsal);
+  const text = isInvite
+    ? `🔔 Campanadas ${year}\n🍇 Ensaya las 12 uvas con el reloj de la Puerta del Sol antes de Nochevieja\n${SITE}`
+    : buildShareText(year, chimeResults, isRehearsal);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -78,36 +82,42 @@ const ResultCard: React.FC<ResultCardProps> = ({ year, chimeResults, extraTaps, 
           className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-full text-2xl font-bold text-tinta/70 hover:bg-tinta/10 focus-visible:outline-2 focus-visible:outline-tinta">
           ×
         </button>
-        <h2 id="resultado-titulo" className="pr-10 font-display text-2xl font-bold">{isRehearsal ? 'Ensayo terminado' : `¡Feliz ${year}!`}</h2>
+        <h2 id="resultado-titulo" className="pr-10 font-display text-2xl font-bold">{isInvite ? 'Que no falte nadie' : isRehearsal ? 'Ensayo terminado' : `¡Feliz ${year}!`}</h2>
 
-        <p className="mt-2 flex items-baseline gap-2">
-          <span className="font-display text-6xl leading-none font-bold">{score}</span>
-          <span className="text-lg font-bold text-tinta/70">de 12 uvas a tiempo</span>
-        </p>
+        {isInvite ? (
+          <p className="mt-3 text-lg leading-snug">Invita a los tuyos a ensayar las uvas antes de Nochevieja.</p>
+        ) : (
+          <>
+            <p className="mt-2 flex items-baseline gap-2">
+              <span className="font-display text-6xl leading-none font-bold">{score}</span>
+              <span className="text-lg font-bold text-tinta/70">de 12 uvas a tiempo</span>
+            </p>
 
-        <div className="mt-3 grid grid-cols-12 gap-1" aria-label="Resultado por campanada">
-          {[...Array(12)].map((_, i) => {
-            const r = chimeResults[i + 1];
-            return (
-              <span key={i} title={`Campanada ${i + 1}`}
-                className={`aspect-square rounded-full ${r === 'perfect' ? 'bg-oro' : r === 'good' ? 'bg-uva' : 'bg-tinta/15'}`} />
-            );
-          })}
-        </div>
-        <p className="mt-2 text-sm text-tinta/60">
-          <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-oro align-middle" /> justo en la campanada ({perfect})
-          <span className="mr-1 ml-3 inline-block h-2.5 w-2.5 rounded-full bg-uva align-middle" /> a tiempo
-        </p>
+            <div className="mt-3 grid grid-cols-12 gap-1" aria-label="Resultado por campanada">
+              {[...Array(12)].map((_, i) => {
+                const r = chimeResults[i + 1];
+                return (
+                  <span key={i} title={`Campanada ${i + 1}`}
+                    className={`aspect-square rounded-full ${r === 'perfect' ? 'bg-oro' : r === 'good' ? 'bg-uva' : 'bg-tinta/15'}`} />
+                );
+              })}
+            </div>
+            <p className="mt-2 text-sm text-tinta/60">
+              <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-oro align-middle" /> justo en la campanada ({perfect})
+              <span className="mr-1 ml-3 inline-block h-2.5 w-2.5 rounded-full bg-uva align-middle" /> a tiempo
+            </p>
 
-        <p className="mt-3 text-lg leading-snug font-bold">{verdict(score, perfect, isRehearsal)}</p>
-        {extraTaps > 0 && (
-          <p className="mt-1 text-tinta/70">Y {extraTaps === 1 ? 'una uva' : `${extraTaps} uvas`} de propina, por las prisas.</p>
+            <p className="mt-3 text-lg leading-snug font-bold">{verdict(score, perfect, isRehearsal)}</p>
+            {extraTaps > 0 && (
+              <p className="mt-1 text-tinta/70">Y {extraTaps === 1 ? 'una uva' : `${extraTaps} uvas`} de propina, por las prisas.</p>
+            )}
+          </>
         )}
 
-        <div className="mt-2 flex flex-col gap-1">
+        <div className="mt-4 flex flex-col gap-1">
           <button onClick={share}
-            className="rounded-full bg-tinta px-5 py-3.5 text-lg font-extrabold text-piedra transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oro">
-            {copied ? 'Copiado, pégalo en el grupo' : 'Retar a mis amigos'}
+            className="rounded-full bg-tinta px-4 py-3.5 text-base font-extrabold text-piedra transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oro">
+            {copied ? 'Copiado, pégalo en el grupo' : 'Compartir con mis seres queridos'}
           </button>
           {isRehearsal && (
             <button onClick={onRetry}

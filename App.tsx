@@ -53,6 +53,8 @@ const App: React.FC = () => {
   const [grapeStatus, setGrapeStatus] = useState<Record<number, GrapeResult>>({});
   const [chimeResults, setChimeResults] = useState<Record<number, GrapeResult>>({});
   const [showResult, setShowResult] = useState(false);
+  // Al salir de un ensayo a medias: invitación a compartir, sin puntuación
+  const [showInvite, setShowInvite] = useState(false);
   const [grapeImage, setGrapeImage] = useState<string | null>(null);
 
   const mouthTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -83,6 +85,8 @@ const App: React.FC = () => {
   useEffect(() => {
     if (phase === AppPhase.COUNTDOWN || phase === AppPhase.CARILLON) resetGame();
     if (phase === AppPhase.CHIMES) playedRef.current = true;
+    // Que nada tape las campanadas
+    if (phase !== AppPhase.COUNTDOWN) setShowInvite(false);
     // Quien abre la página con el año ya empezado no ha jugado: no hay resultado que enseñar
     if (phase === AppPhase.CELEBRATION && playedRef.current) {
       const t = setTimeout(() => setShowResult(true), RESULT_DELAY_MS);
@@ -93,6 +97,7 @@ const App: React.FC = () => {
   const startRehearsal = useCallback(() => {
     audioService.init();
     resetGame();
+    setShowInvite(false);
     setIsRehearsal(true);
     setOffsetTime(TARGET_DATE.getTime() - REHEARSAL_LEAD_MS - Date.now());
   }, [resetGame]);
@@ -103,6 +108,13 @@ const App: React.FC = () => {
     setIsRehearsal(false);
     setOffsetTime(0);
   }, [resetGame]);
+
+  const leaveRehearsal = useCallback(() => {
+    // Si ya había terminado, se enseña el resultado sin esperar
+    if (phase === AppPhase.CELEBRATION) return setShowResult(true);
+    endRehearsal();
+    setShowInvite(true);
+  }, [phase, endRehearsal]);
 
   // Si llegan las campanadas de verdad en mitad de un ensayo, mandan las de verdad
   useEffect(() => {
@@ -230,7 +242,7 @@ const App: React.FC = () => {
           <h1 className="font-display text-lg font-bold tracking-[0.12em] text-oro-claro">Campanadas {YEAR}</h1>
           {isRehearsal && !showResult && (
             <button
-              onClick={endRehearsal}
+              onClick={leaveRehearsal}
               className="h-10 rounded-full border border-piedra/40 bg-noche/70 px-4 font-bold text-piedra focus-visible:outline-2 focus-visible:outline-oro"
             >
               Salir del ensayo
@@ -271,7 +283,7 @@ const App: React.FC = () => {
               onClick={startRehearsal}
               className="rounded-full bg-oro px-8 py-3 text-lg font-extrabold text-tinta shadow-[0_8px_30px_rgba(242,182,50,0.35)] transition hover:bg-oro-claro active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-oro-claro"
             >
-              Ensayar ahora
+              Ensayar y Compartir
             </button>
           )}
           {!canRehearse && !soundReady && phase < AppPhase.CELEBRATION && (
@@ -280,6 +292,10 @@ const App: React.FC = () => {
           <p className="text-xs text-piedra/50">v{__APP_VERSION__}</p>
         </footer>
       </div>
+
+      {showInvite && !showResult && (
+        <ResultCard year={YEAR} chimeResults={{}} extraTaps={0} isRehearsal isInvite onRetry={startRehearsal} onClose={() => setShowInvite(false)} />
+      )}
 
       {showResult && (
         <ResultCard
