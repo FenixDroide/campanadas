@@ -17,6 +17,8 @@ export interface SceneState {
   isCelebrating: boolean;
   /** Uvas comidas: hinchan los mofletes */
   eaten: number;
+  /** Ha comido más uvas que campanadas han sonado: gota de sudor */
+  isRushing: boolean;
   /** Cámara cerca del reloj (de los cuartos en adelante) */
   close: boolean;
 }
@@ -562,6 +564,11 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
     brow.rotation.z = Math.PI / 2 - side * 0.2;
     return brow;
   });
+  // Gota de sudor, que resbala por la sien
+  const dropProfile = [[0, -0.13], [0.07, -0.11], [0.105, -0.05], [0.1, 0.01], [0.065, 0.09], [0.025, 0.17], [0, 0.23]]
+    .map(([x, y]) => new THREE.Vector2(x, y));
+  const sweat = add(new THREE.LatheGeometry(dropProfile, 24), new THREE.MeshPhysicalMaterial({ color: '#58b9f5', emissive: '#1d6fae', emissiveIntensity: 0.5, roughness: 0.12, clearcoat: 1 }), 0, 0, 0, face);
+  sweat.visible = false;
   const mouthAnchor = new THREE.Object3D();
   mouthAnchor.position.set(0, -0.42, surface(0, -0.42) + 0.04);
   face.add(mouthAnchor);
@@ -659,7 +666,7 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
 
-  let state: SceneState = { offsetTime: 0, chime: 0, showFace: false, isEating: false, isCelebrating: false, eaten: 0, close: false };
+  let state: SceneState = { offsetTime: 0, chime: 0, showFace: false, isEating: false, isCelebrating: false, eaten: 0, isRushing: false, close: false };
   let zoom = 0;
   let flip = 0;
   let cheek = 1;
@@ -733,6 +740,14 @@ export async function createTowerScene(canvas: HTMLCanvasElement, { onFail, forc
     open.scale.setScalar(Math.max(0.1, mouthOpen * 1.15));
     heart.visible = isCelebrating;
     heart.scale.setScalar(1.05 + Math.sin(clock * 10) * 0.12);
+    sweat.visible = state.isRushing;
+    if (state.isRushing) {
+      const fall = reducedMotion ? 0.35 : (clock % 1.3) / 1.3;
+      const y = 0.52 - fall * fall * 0.5;
+      sweat.position.set(0.72, y, surface(0.72, y) + 0.06);
+      // Brota, resbala y se encoge antes de volver a salir
+      sweat.scale.setScalar(1.45 * Math.min(1, fall * 5, (1 - fall) * 6));
+    }
     const closedEyes = isCelebrating || isEating;
     eyes.forEach((e) => (e.visible = !closedEyes));
     // Parpadeo

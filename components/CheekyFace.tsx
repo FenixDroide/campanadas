@@ -2,6 +2,7 @@ import React from 'react';
 
 interface CheekyFaceProps {
   grapeCount: number;      // 0 a 12 (uvas comidas)
+  isRushing: boolean;      // ha comido más uvas que campanadas han sonado
   isEating: boolean;       // boca abierta
   isCelebrating?: boolean; // beso de Año Nuevo
   mouthRef?: React.RefObject<SVGGElement | null>;
@@ -10,10 +11,9 @@ interface CheekyFaceProps {
 const INK = '#2b2840';
 
 /** La esfera del reloj cobra vida y se come las uvas. */
-const CheekyFace: React.FC<CheekyFaceProps> = ({ grapeCount, isEating, isCelebrating, mouthRef }) => {
+const CheekyFace: React.FC<CheekyFaceProps> = ({ grapeCount, isRushing, isEating, isCelebrating, mouthRef }) => {
   const count = isCelebrating ? 0 : Math.min(Math.max(grapeCount, 0), 12);
   const cheekScale = 1 + count * 0.075;
-  const sweating = !isCelebrating && count >= 8;
 
   let mouth: React.ReactNode;
   let mouthScale = 1;
@@ -85,9 +85,9 @@ const CheekyFace: React.FC<CheekyFaceProps> = ({ grapeCount, isEating, isCelebra
         <path d="M120 52 Q135 42 150 55" />
       </g>
 
-      {/* Gota de sudor a partir de la octava */}
-      {sweating && (
-        <path d="M160 48 Q152 62 160 66 Q168 62 160 48 Z" fill="#8fd3ff" stroke="#3a7bb0" strokeWidth="1.5" />
+      {/* Gota de sudor por comer con prisas */}
+      {isRushing && (
+        <path d="M160 48 Q152 62 160 66 Q168 62 160 48 Z" fill="#8fd3ff" stroke="#3a7bb0" strokeWidth="1.5" className="sudor" />
       )}
 
       <g ref={mouthRef}
