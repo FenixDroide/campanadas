@@ -9,7 +9,7 @@ interface ResultCardProps {
   /** Uvas comidas a destiempo (más de una en la misma campanada) */
   extraTaps: number;
   isRehearsal: boolean;
-  /** Ensayo dejado a medias: sólo invita a compartir, sin puntuación */
+  /** Al dejar un ensayo o con el botón «Compartir»: sólo invita a compartir, sin puntuación */
   isInvite?: boolean;
   /** Sin él no se ofrece volver a ensayar */
   onRetry?: () => void;
@@ -38,7 +38,7 @@ export function buildShareText(year: number, chimeResults: ResultCardProps['chim
   return `${head}\n🍇 ${score}/12 uvas a tiempo\n${row.slice(0, 6).join('')}\n${row.slice(6).join('')}\n¿Te atreves? ${SITE}`;
 }
 
-export const buildInviteText = (year: number) =>
+const buildInviteText = (year: number) =>
   `🔔 Campanadas ${year}\n🍇 Esta Nochevieja recibe el año con las uvas virtuales, te traerán la suerte.\n${SITE}`;
 
 const ResultCard: React.FC<ResultCardProps> = ({ year, chimeResults, extraTaps, isRehearsal, isInvite = false, onRetry, onClose }) => {

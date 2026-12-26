@@ -8,12 +8,11 @@ import ZoneCard from './components/ZoneCard';
 import CheekyFace from './components/CheekyFace';
 import FlyingGrape from './components/FlyingGrape';
 import MessageOverlay from './components/MessageOverlay';
-import ResultCard, { buildInviteText } from './components/ResultCard';
+import ResultCard from './components/ResultCard';
 import { useCampanadasTimer } from './hooks/useCampanadasTimer';
 import { useAudioController } from './hooks/useAudioController';
 import { useFireworks } from './hooks/useFireworks';
 import { useWakeLock } from './hooks/useWakeLock';
-import { useShare } from './hooks/useShare';
 import {
   TARGET_DATE,
   NEW_YEAR,
@@ -92,7 +91,7 @@ const App: React.FC = () => {
   const [grapeStatus, setGrapeStatus] = useState<Record<number, GrapeResult>>({});
   const [chimeResults, setChimeResults] = useState<Record<number, GrapeResult>>({});
   const [showResult, setShowResult] = useState(false);
-  // Al salir de un ensayo a medias: invitación a compartir, sin puntuación
+  // Invitación a compartir, sin puntuación: al salir de un ensayo a medias o con el botón «Compartir»
   const [showInvite, setShowInvite] = useState(false);
   const [showZones, setShowZones] = useState(false);
   const [grapeImage, setGrapeImage] = useState<string | null>(null);
@@ -231,7 +230,6 @@ const App: React.FC = () => {
     }
   }, [offsetTime, phase, grapeStatus]);
 
-  const invite = useShare(buildInviteText(YEAR));
   const closeMessage = useCallback(() => setMessage(''), []);
   const removeGrape = useCallback((id: number) => setFlyingGrapes((p) => p.filter((g) => g.id !== id)), []);
 
@@ -366,10 +364,10 @@ const App: React.FC = () => {
         <footer className="zona-pie flex flex-col items-center justify-end gap-2">
           {showButton && (
             <button
-              onClick={canRehearse ? startRehearsal : invite.share}
+              onClick={canRehearse ? startRehearsal : () => setShowInvite(true)}
               className="rounded-full bg-oro px-8 py-3 text-lg font-extrabold text-tinta shadow-[0_8px_30px_rgba(242,182,50,0.35)] transition hover:bg-oro-claro active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-oro-claro"
             >
-              {canRehearse ? 'Ensayar y Compartir' : invite.copied ? 'Copiado, pégalo en el grupo' : 'Compartir'}
+              {canRehearse ? 'Ensayar y Compartir' : 'Compartir'}
             </button>
           )}
           {!showButton && !soundReady && phase < AppPhase.CELEBRATION && (
@@ -388,7 +386,7 @@ const App: React.FC = () => {
         />
       )}
 
-      {showInvite && !showResult && (
+      {showInvite && showButton && !showResult && (
         <ResultCard year={YEAR} chimeResults={{}} extraTaps={0} isRehearsal isInvite onRetry={canRehearse ? startRehearsal : undefined} onClose={() => setShowInvite(false)} />
       )}
 
